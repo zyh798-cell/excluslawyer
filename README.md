@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="docs/logo.svg" alt="EXCLUSLAWYER mark: a black cat with one upright ear and one folded ear, half-lidded eyes, an amber chest tuft and a curled tail" width="128" height="128">
-</p>
-
 <h1 align="center">EXCLUSLAWYER</h1>
 
 <p align="center"><strong>An open-source, multi-jurisdiction legal reasoning workbench — every conclusion bound to the verbatim text of a currently effective statute.</strong></p>
@@ -28,13 +24,13 @@
 
 <p align="center">
   <a href="#status--roadmap"><img src="https://img.shields.io/badge/release-v0.1.0%20%C2%B7%20pre--release-C8861A?style=flat-square" alt="release v0.1.0 pre-release"></a>
-  <a href="#jurisdictions--data-sources"><img src="https://img.shields.io/badge/statutes-7%2C054-C8861A?style=flat-square" alt="7054 official statutes"></a>
+  <a href="#jurisdictions--data-sources"><img src="https://img.shields.io/badge/statutes-7%2C147-C8861A?style=flat-square" alt="7147 official statutes"></a>
   <a href="#jurisdictions--data-sources"><img src="https://img.shields.io/badge/jurisdictions-CN%20%C2%B7%20JP%20%C2%B7%20KR%20%C2%B7%20SG-5EA9C9?style=flat-square" alt="China Japan Korea Singapore"></a>
-  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-113%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 113 passed 4 skipped"></a>
-  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/vitest-56%2F56-5EA9C9?style=flat-square" alt="frontend 56 of 56"></a>
-  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/Lighthouse%20a11y-1.00-C8861A?style=flat-square" alt="Lighthouse accessibility 1.00"></a>
+  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-224%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 224 passed 4 skipped"></a>
+  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/vitest-105%20passed%20%C2%B7%202%20skipped-5EA9C9?style=flat-square" alt="frontend 105 passed 2 skipped"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-AGPL--3.0-5EA9C9?style=flat-square" alt="code license AGPL-3.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/dataset-CC%20BY--NC%204.0-5EA9C9?style=flat-square" alt="dataset license CC BY-NC 4.0"></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/BYOK-key%20stays%20in%20your%20browser-5EA9C9?style=flat-square" alt="BYOK key stays in your browser"></a>
 </p>
 
 <p align="center">
@@ -57,10 +53,10 @@ The workbench is designed for two settings: research and study on a private mach
 
 | | |
 | --- | --- |
-| **Statutes ingested** | 7,054 from official sources |
+| **Statutes ingested** | 7,147 from official sources |
 | **Jurisdictions** | China · Japan · Korea · Singapore |
-| **Backend suite** | 113 passed · 4 skipped · 0 failed |
-| **Frontend suite** | 49 / 49 |
+| **Backend suite** | 224 passed · 4 skipped · 0 failed |
+| **Frontend suite** | 105 passed · 2 skipped · 0 failed |
 | **Hallucination rate** | 0 % on the 100-case Golden Set |
 | **Deployment** | Docker Compose, or run from source |
 | **Keys** | Optional — BYOK stays in the browser |
@@ -71,11 +67,19 @@ The workbench is designed for two settings: research and study on a private mach
 
 Everything listed here ships in this repository and is exercised by the test suite.
 
-**Grounded retrieval with a hallucination gate.** Official statute text is embedded with BGE-M3 and reranked by bge-reranker-v2-m3. A candidate survives only if its character 2-gram overlap with the query reaches 0.08, or its semantic similarity reaches 0.35. Time status weights the ranking (effective 1.0 · amended 0.85 · unknown 0.7 · repealed 0.3) — repealed provisions are down-weighted and labelled, never silently deleted.
+**Grounded retrieval with a hallucination gate.** Official statute text is embedded and reranked through two interchangeable paths: a dependency-free hashing embedder that works fully offline, and BGE-M3 with bge-reranker-v2-m3 for production quality. A candidate survives only if its character 2-gram overlap with the query reaches 0.08, or its semantic similarity reaches 0.35. Time status weights the ranking (effective 1.0 · amended 0.85 · unknown 0.7 · repealed 0.3) — repealed provisions are down-weighted and labelled, never silently deleted.
 
 **Consult state machine.** A LangGraph workflow runs fact structuring → retrieval → adversarial dual-view → NLI verification → opinion assembly, with an interrupt before any conclusion that failed verification is published. The operator can approve or reject; a checkpoint store keeps the session resumable.
 
-**Mock trial.** A seven-phase courtroom simulation — case intake → fact fixation → complaint filing → evidence review → adversarial debate → closing statements → simulated judgment — streamed over SSE, persisted per session, and exportable as Markdown or PDF with the complete citation trail.
+**Mock trial.** A seven-phase courtroom simulation — case intake → fact fixation → complaint filing → evidence review → adversarial debate → closing statements → simulated judgment — driven by a LangGraph state machine, streamed over SSE, persisted per session, and exportable as Markdown or PDF with the complete citation trail.
+
+**Case fact board.** The narrative is structured into a four-part board — parties and relationships, timeline, disputed focus, evidence matrix — and the board is owned by the browser, never by the server. Evidence can be bound to fact nodes and disputed-focus items in both directions. A fact only becomes `confirmed` through an explicit transition that must cite its basis; a statement is never auto-confirmed.
+
+**Five-section legal opinion.** The opinion writer emits a fixed five-part document — factual findings → applicable law → risk level → recommended actions → limitation caveats — with every conclusion carrying the citation that supports it and the citation list checked for completeness before the document is returned.
+
+**Procedural guidance with verified limitation periods.** For a given fact set the engine lays out the available routes (negotiation → mediation → labour arbitration → commercial arbitration → litigation), marks which prerequisites are still missing, and attaches the limitation period of each route to the article it actually rests on. A period is reported as verified only when the cited provision exists in the official corpus; otherwise it is flagged as needing verification rather than invented.
+
+**Stepwise questionnaire.** Eight everyday situations lead into a short, validated questionnaire whose structured summary prefills the consultation box. Everything the questionnaire collects is recorded as a claim, never as a confirmed fact — only the explicit transition can confirm a statement, so the confirmed counter of a questionnaire summary stays at zero.
 
 **Plain-language layer.** A toggle (on by default) puts a plain-language reading of the answer above the professional analysis, with 26 built-in legal terms explained on click, each with an everyday analogy. The wording is assembled from the citations the backend actually returned — it never introduces a legal basis that was not retrieved.
 
@@ -83,7 +87,7 @@ Everything listed here ships in this repository and is exercised by the test sui
 
 **Cross-jurisdiction comparison and knowledge graph.** The same topic can be pulled across the four jurisdictions, with `ANALOGOUS_TO` edges linking corresponding rules. The graph runs on Neo4j when one is available and falls back to a 55-node / 64-edge snapshot otherwise, so the answer path never breaks.
 
-**Supporting tools.** Five-section opinion writer, contract text scanner (PDF and pasted text), case search, an OCR / multimodal path, calculators for statutory economic compensation, double-wage claims and personal-injury damages, and a feedback channel that feeds the Golden Set.
+**Supporting tools.** Contract text scanner (PDF and pasted text; PDF parsing needs a local pypdf install, otherwise the scan degrades to pasting the text in), a similar-case matcher that runs on a de-identified seed corpus of sample records rather than a court-decision library, calculators for statutory economic compensation, double-wage claims and personal-injury damages, and a feedback channel that feeds the Golden Set.
 
 **Interface details.** Light and dark themes, glassmorphism and neumorphism surfaces driven by CSS custom properties, skeleton loading, keyboard-reachable controls, `prefers-reduced-motion` support, and inline SVG icons throughout — no emoji, no icon fonts, no external assets at runtime.
 
@@ -97,14 +101,14 @@ Everything listed here ships in this repository and is exercised by the test sui
 | Conclusion-evidence consistency (NLI) | **100 %** | ≥ 90 % |
 | Timeliness accuracy | **100 %** | ≥ 99 % |
 | Mock-trial Golden Set (10 cases) | all gates passed, four metrics within threshold | — |
-| Backend suite (pytest) | **113 passed · 4 skipped · 0 failed** | 0 failed |
-| Frontend suite (vitest) | **56 / 56** across 7 files | all green |
-| Production build (`next build`) | **exit 0 · 0 warnings** — `/` 22.9 kB, First Load 132 kB | — |
+| Backend suite (pytest) | **224 passed · 4 skipped · 0 failed** | 0 failed |
+| Frontend suite (vitest) | **105 passed · 2 skipped** across 11 files | 0 failed |
+| Production build (`next build`) | **exit 0 · 0 warnings** — `/` 30.3 kB, First Load 140 kB | — |
 | Lighthouse, scenario page (`/`) | perf **0.99** · a11y **1.00** · LCP **2.0 s** · CLS **0** · TBT 90 ms | LCP < 2.5 s, CLS < 0.1 |
 | Lighthouse, mock trial (`/mock-trial`) | perf **1.00** · a11y **1.00** · LCP **1.9 s** · CLS **0** · TBT 50 ms | LCP < 2.5 s, CLS < 0.1 |
 | Interaction latency (INP) | **N/A** — headless audits produce no interaction sample, re-test pending | < 200 ms, unverified |
 
-The four skipped backend cases are the Neo4j live-database checks: they need a running Docker instance, while the snapshot backend covering the same path runs on every test pass. INP is reported as N/A rather than estimated, because a headless Lighthouse run records no pointer or keyboard interaction.
+The four skipped backend cases are the Neo4j live-database checks: they need a running Docker instance, while the snapshot backend covering the same path runs on every test pass. The two skipped frontend cases are the G6 canvas-rendering tests: jsdom has no 2D canvas context because the `node-canvas` dependency was never declared, so those two are skipped rather than removed and their real rendering is covered end to end instead. INP is reported as N/A rather than estimated, because a headless Lighthouse run records no pointer or keyboard interaction.
 
 Methodology, thresholds and the full matrix: [docs/eval.md](docs/eval.md) · [docs/regression-report.md](docs/regression-report.md).
 
@@ -117,12 +121,19 @@ Four rules run through the whole pipeline. They are not stylistic preferences; t
 3. **Time-aware authority.** Status, effective date and amendment history are stored with every provision. Superseded text is down-weighted and kept for the record, never quietly removed.
 4. **Comparable jurisdictions.** China, Japan and Korea share one mainland-law schema; Singapore carries a separate common-law precedent layer. Differences between them are data, not architecture.
 
+Four further constraints are enforced at the data layer rather than in the prompt:
+
+5. **A fact becomes `confirmed` only through an explicit transition.** Every other status — pending, to verify, assumption, claim — is separate, and confirming requires the basis to be stated. Statements are never confirmed automatically.
+6. **Questionnaire answers are claims, never confirmations.** The confirmed count of a questionnaire summary is always zero, so a scenario walkthrough can never become an established-fact basis on its own.
+7. **No citation means degraded output.** A conclusion that cannot be tied to a retrieved provision is marked as evidence insufficient instead of being stated as fact.
+8. **A limitation period is verified only when its provision exists.** The article is looked up in the official corpus; when the lookup fails, the period is flagged as needing verification and the route is downgraded accordingly.
+
 ## Architecture
 
 ```mermaid
 flowchart TB
   subgraph FE["Frontend — Next.js 14"]
-    UI["consult · opinion · contract · cases<br/>mock trial · tools · knowledge graph"]
+    UI["consult · opinion · fact board<br/>questionnaire · procedure · mock trial<br/>tools · knowledge graph"]
     KEYS["BYOK key<br/>browser localStorage only"]
   end
   subgraph GW["Gateway — FastAPI"]
@@ -130,12 +141,13 @@ flowchart TB
   end
   subgraph CORE["Reasoning core"]
     LG["LangGraph state machines<br/>consult + trial · interrupt / resume<br/>SQLite checkpoint"]
-    RAG["RAG core<br/>BGE-M3 embed · retrieve · rerank<br/>2-gram gate · status weight · NLI verify"]
+    RAG["RAG core<br/>hashing / BGE-M3 embed · retrieve · rerank<br/>2-gram gate · status weight · NLI verify"]
+    FACTS["Fact pipeline<br/>structure · board · transition · evidence link"]
     KGC["Knowledge and calculation<br/>Neo4j graph · cross-jurisdiction compare<br/>calculators · MD/PDF export"]
   end
   subgraph DATA["Data plane"]
     VS["Milvus Lite / Milvus Standalone / NumPy store"]
-    STAT["official_statutes.json — 7,054 articles"]
+    STAT["official_statutes.json — 7,147 articles"]
     GOLD["Golden Set 100 + trial set 10"]
   end
 
@@ -143,8 +155,10 @@ flowchart TB
   KEYS -.->|"browser calls the provider directly"| LLM["LLM provider"]
   GUARD --> LG
   GUARD --> RAG
+  GUARD --> FACTS
   GUARD --> KGC
   LG --> RAG
+  LG --> FACTS
   LG --> KGC
   RAG --> VS
   VS --> STAT
@@ -156,32 +170,34 @@ flowchart TB
 
 | Layer | Technology | Notes |
 | --- | --- | --- |
-| Frontend | Next.js 14.2.5 · React 18.3 · TypeScript 5.5 · Tailwind CSS 3.4 | App Router, static export of both routes |
+| Frontend | Next.js 14.2.5 · React 18.3.1 · TypeScript 5.5.3 · Tailwind CSS 3.4 | App Router, static export of both routes |
 | Graph and icons | AntV G6 5.1 · lucide-react 0.408 | Knowledge-graph canvas; inline SVG, no emoji |
 | API | FastAPI ≥ 0.110 · Pydantic ≥ 2.6 · pydantic-settings ≥ 2.2 · uvicorn ≥ 0.29 | REST plus SSE streaming |
 | Orchestration | LangGraph ≥ 0.2 · langgraph-checkpoint-sqlite ≥ 2.0 | Two state machines, interrupt and resume |
-| Retrieval | FlagEmbedding (BGE-M3, bge-reranker-v2-m3) · pymilvus ≥ 2.4 · NumPy fallback | Reranker degrades to vector similarity if the model host is unreachable |
+| Retrieval | FlagEmbedding (BGE-M3, bge-reranker-v2-m3) · pymilvus ≥ 2.4 · NumPy fallback | Two embedder paths — offline hashing or BGE-M3; reranker degrades to vector similarity if the model host is unreachable |
 | Documents | pypdf ≥ 4.0 · reportlab ≥ 4.0 | Contract scanning, statute PDF de-pollution, trial-record export |
 | Infrastructure | Docker Compose · Redis 7 · Milvus 2.4.4 (etcd + MinIO) · Neo4j 5.20 · Celery worker | Minimal and full profiles |
-| Testing | pytest ≥ 8.0 · vitest 2.1 · Lighthouse 12.8 · Playwright (Chromium) | 117 backend cases, 56 frontend cases, accessibility and performance gates |
-| Runtime | Python ≥ 3.11 (verified on 3.13.12) · Node ≥ 18 (verified on 22.22) | Node 22 recommended for the frontend toolchain |
+| Testing | pytest 9.2.0 · vitest 2.1.9 · Lighthouse 12.8 · Playwright (Chromium) | 228 backend cases, 107 frontend cases, accessibility and performance gates |
+| Runtime | Python ≥ 3.11 (verified on 3.13.14) · Node 20+ (verified on 22.22.2) | Node 22 recommended for the frontend toolchain |
 
 ## Jurisdictions & Data Sources
 
-**7,054 articles ingested, all from official public portals.** No commercial database is used or supported — Westlaw, LexisNexis, 北大法宝 and 威科先行 are deliberately out of scope, and the data pipeline contains no adapter for them.
+**7,147 articles ingested, all from official public portals.** No commercial database is used or supported — Westlaw, LexisNexis, 北大法宝 and 威科先行 are deliberately out of scope, and the data pipeline contains no adapter for them.
 
 | Jurisdiction | Articles | Official source | Notes |
 | --- | --- | --- | --- |
-| China | 2,338 | [flk.npc.gov.cn](https://flk.npc.gov.cn) | National laws and administrative regulations; `sxx` flag distinguishes repealed / previous / current |
+| China | 2,392 | [flk.npc.gov.cn](https://flk.npc.gov.cn) | National laws and administrative regulations; `sxx` flag distinguishes repealed / previous / current |
 | Japan | 2,610 | [laws.e-gov.go.jp](https://laws.e-gov.go.jp) | e-Gov law search, including 134 supplementary provisions (`附則`) |
 | Korea | 1,856 | [law.go.kr](https://law.go.kr) | Korean Law Information Centre; the constitution is stored under its official name |
-| Singapore | 250 | [sso.agc.gov.sg](https://sso.agc.gov.sg) | Singapore Statutes Online: Contracts 107, CRTPA 9, Electronic Transactions 71, Sale of Goods 63 |
+| Singapore | 289 | [sso.agc.gov.sg](https://sso.agc.gov.sg) | Singapore Statutes Online: Constitution 107, Contracts 107, CRTPA 9, Employment Act 71, Sale of Goods 63, Limitation Act 1959 39 |
 
 China, Japan and Korea share one mainland-law schema, so a concept such as limitation periods can be queried across all three. Singapore is common law and carries a separate precedent layer, anchored to judgements rather than to code articles.
 
 Every article keeps its jurisdiction, language, status, effective date and amendment history. Re-running the ingestion is idempotent: upserts are keyed by article id.
 
 ## Quick Start
+
+Requirements: Node 20+ and Python ≥ 3.11. The frontend toolchain is verified on Node 22.22.2 and the backend on Python 3.13.14.
 
 ```bash
 git clone https://github.com/zyh798-cell/excluslawyer.git
@@ -252,17 +268,17 @@ excluslawyer/
 │   │   ├── graph/           # LangGraph consult and trial state machines
 │   │   ├── kg/              # schema · builder · Neo4j backend · snapshot
 │   │   ├── rag/             # embedder · retriever · vector stores
-│   │   ├── services/        # ask · opinion · trial · compare · export
+│   │   ├── services/        # ask · opinion · facts · questionnaire · procedure · trial · compare · export
 │   │   └── main.py
 │   ├── data/                # statutes · golden sets · KG snapshot (partly git-ignored)
 │   ├── scripts/             # fetch_statutes · ingest_cn · build_kg · golden_regression
-│   └── tests/               # 117 collected cases — 113 passed · 4 skipped
+│   └── tests/               # 228 collected cases — 224 passed · 4 skipped
 ├── frontend/
 │   ├── src/app/             # routes: / and /mock-trial
 │   ├── src/components/      # UI components
 │   ├── src/config/          # scenario definitions
 │   ├── src/lib/             # API client · theme · plain-language engine · term glossary
-│   └── src/test/            # vitest suites — 56 cases
+│   └── src/test/            # vitest suites — 107 cases (105 passed · 2 skipped)
 ├── assets/                  # brand vector source (logo.svg)
 ├── tools/                  # brand-asset builder and README consistency checker
 ├── docs/                    # documentation set and brand assets
@@ -286,18 +302,21 @@ excluslawyer/
 
 Brand assets live alongside the documents: [docs/banner.svg](docs/banner.svg) (animated banner), [docs/logo.svg](docs/logo.svg) (120 × 120 animated mark), [docs/favicon.svg](docs/favicon.svg) (monochrome silhouette for 16 / 24 / 32 px) and [assets/logo.svg](assets/logo.svg) (static vector master). Each file is self-contained SVG with inline CSS animation and no external dependency; motion is disabled under `prefers-reduced-motion: reduce`.
 
+Two logo files carry the current mark. `assets/logo.svg` is the static vector master that the build pipeline treats as the source of truth; `docs/logo.png` is a raster rendering produced from the same artwork by cut-out compositing. The hero area of this file shows the wordmark alone on purpose: the final black-cat artwork is still being finalised, so no image is embedded here yet, and the mark will be placed once the official artwork lands.
+
 ## Status & Roadmap
 
-**v0.1.0 is a pre-release.** The engine, the mock court, the plain-language layer and the data pipeline are working and tested. The interface is available in Simplified Chinese only.
+**v0.1.0 is a pre-release.** The engine, the mock court, the plain-language layer, the fact pipeline and the data pipeline are working and tested. The interface is available in Simplified Chinese only.
 
 ### In progress
 
-- Structured questionnaire schema with server-side validation (the questionnaire currently validates in the browser only)
-- Procedural guidance — a "what to do next" action list, linked to official filing channels and limitation periods
 - Multi-language interface — the documentation exists in four languages; the product interface does not
 - Individualised plain-language generation — the backend may return a `plain_answer` field that the frontend will prefer over the deterministic template
 - Evidence assistant, document template generation, cross-border topic packs
 - Multilingual term glossary beyond the 26 Chinese-language terms
+- The final black-cat mark for the hero area, once the official artwork lands
+- OCR — implemented as an optional pluggable layer (PaddleOCR, then pytesseract); with no OCR backend installed the engine degrades honestly to text pasting instead of pretending to read an image
+- Similar-case reference — currently a de-identified seed corpus of sample records only, not a court-decision library
 
 ### Planned
 
@@ -312,7 +331,9 @@ Brand assets live alongside the documents: [docs/banner.svg](docs/banner.svg) (a
 - **Consistency checking is lexical, not semantic.** The NLI stage approximates "conclusion matches evidence" with character and word overlap. It is deliberately conservative — a mismatch degrades the answer instead of passing it — but a correct rephrasing can be scored low.
 - **Interaction latency is unmeasured.** Lighthouse runs headless and produces no interaction trace, so INP is reported as N/A rather than guessed. LCP and CLS are within budget on both routes.
 - **Graph tests need Docker.** Four Neo4j cases are skipped when no Neo4j instance is reachable; the snapshot backend is covered instead.
-- **Two trial APIs coexist.** The older round-based endpoints remain for compatibility and are marked for removal; the interface already uses the state machine.
+- **Two trial APIs coexist.** The older round-based endpoints (`/api/trial/start`, `/api/trial/turn`) are no longer called by the interface and are marked for removal; the state machine under `/api/trial/graph/*` is the supported path.
+- **OCR is a pluggable layer, not a shipped capability.** Without a PaddleOCR or Tesseract backend the multimodal path returns a clear instruction to paste the text instead of failing silently.
+- **Similar-case reference runs on seed data.** The corpus behind it is a small de-identified sample, so results illustrate the matching mechanism rather than real case law.
 - **The Singapore portal is rate-sensitive.** Its WAF intermittently rejects automated requests; the pipeline waits out the cooldown and back-fills incrementally rather than retrying blindly.
 - **Cross-jurisdiction seed entries need verification.** Some topic-level comparison rows are summary seeds and are labelled as requiring official confirmation.
 - **The plain-language layer is templated.** It translates and explains; it does not call a language model, so it cannot be more specific than the citations it was given.

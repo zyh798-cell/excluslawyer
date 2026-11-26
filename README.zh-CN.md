@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="docs/logo.svg" alt="EXCLUSLAWYER 标识：一只一耳直立、一耳耷拉、半眯眼、琥珀色胸毛、卷尾的黑猫" width="128" height="128">
-</p>
-
 <h1 align="center">EXCLUSLAWYER</h1>
 
 <p align="center"><strong>开源的多法域法律推理工作台——每一个结论都绑定现行法条的原文。</strong></p>
@@ -28,13 +24,13 @@
 
 <p align="center">
   <a href="#状态与路线图"><img src="https://img.shields.io/badge/release-v0.1.0%20%C2%B7%20pre--release-C8861A?style=flat-square" alt="release v0.1.0 pre-release"></a>
-  <a href="#法域与数据源"><img src="https://img.shields.io/badge/statutes-7%2C054-C8861A?style=flat-square" alt="7054 official statutes"></a>
+  <a href="#法域与数据源"><img src="https://img.shields.io/badge/statutes-7%2C147-C8861A?style=flat-square" alt="7147 official statutes"></a>
   <a href="#法域与数据源"><img src="https://img.shields.io/badge/jurisdictions-CN%20%C2%B7%20JP%20%C2%B7%20KR%20%C2%B7%20SG-5EA9C9?style=flat-square" alt="China Japan Korea Singapore"></a>
-  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-113%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 113 passed 4 skipped"></a>
-  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/vitest-56%2F56-5EA9C9?style=flat-square" alt="frontend 56 of 56"></a>
-  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/Lighthouse%20a11y-1.00-C8861A?style=flat-square" alt="Lighthouse accessibility 1.00"></a>
+  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-224%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 224 passed 4 skipped"></a>
+  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/vitest-105%20passed%20%C2%B7%202%20skipped-5EA9C9?style=flat-square" alt="frontend 105 passed 2 skipped"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-AGPL--3.0-5EA9C9?style=flat-square" alt="code license AGPL-3.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/dataset-CC%20BY--NC%204.0-5EA9C9?style=flat-square" alt="dataset license CC BY-NC 4.0"></a>
+  <a href="#快速开始"><img src="https://img.shields.io/badge/BYOK-key%20stays%20in%20your%20browser-5EA9C9?style=flat-square" alt="BYOK key stays in your browser"></a>
 </p>
 
 <p align="center">
@@ -47,7 +43,7 @@
 
 ## 概览
 
-EXCLUSLAYWER 是一套法律推理引擎，而不是一个聊天壳。它从官方公开源检索法条原文，把每一个结论绑定到它真正读过的条文，从对方律师视角反复拷问每一个立场，对已失效的条文降权，并把中国、日本、韩国、新加坡放进同一套 schema 里横向比较。
+EXCLUSLAWYER 是一套法律推理引擎，而不是一个聊天壳。它从官方公开源检索法条原文，把每一个结论绑定到它真正读过的条文，从对方律师视角反复拷问每一个立场，对已失效的条文降权，并把中国、日本、韩国、新加坡放进同一套 schema 里横向比较。
 
 当检索没有产出能通过质量闸门的结果时，引擎回答**证据不足**，而不是编造一条法条。这种"拒绝"才是本项目最重要的行为。
 
@@ -57,10 +53,10 @@ EXCLUSLAYWER 是一套法律推理引擎，而不是一个聊天壳。它从官�
 
 | | |
 | --- | --- |
-| **入库法条** | 7,054 条，全部来自官方源 |
+| **入库法条** | 7,147 条，全部来自官方源 |
 | **法域** | 中国 · 日本 · 韩国 · 新加坡 |
-| **后端测试** | 113 passed · 4 skipped · 0 failed |
-| **前端测试** | 49 / 49 |
+| **后端测试** | 224 passed · 4 skipped · 0 failed |
+| **前端测试** | 105 passed · 2 skipped · 0 failed |
 | **幻觉率** | 100 条 Golden Set 上为 0 % |
 | **部署方式** | Docker Compose，或源码运行 |
 | **密钥** | 可选——BYOK 只留在浏览器 |
@@ -71,11 +67,19 @@ EXCLUSLAYWER 是一套法律推理引擎，而不是一个聊天壳。它从官�
 
 以下条目均已在本仓库中实现，并有测试覆盖。
 
-**带幻觉闸门的溯源检索。** 官方法条以 BGE-M3 嵌入、bge-reranker-v2-m3 重排。候选条文必须与查询达到 0.08 的字符 2-gram 重叠率，或语义相似度达到 0.35，才会被召回。时效状态参与排序加权（现行 1.0 · 已修订 0.85 · 时效不明 0.7 · 已废止 0.3）——废止条文被降权并标注，绝不静默删除。
+**带幻觉闸门的溯源检索。** 官方法条提供两条可互换的嵌入路径：完全离线、零依赖的哈希嵌入器，以及生产质量的 BGE-M3 与 bge-reranker-v2-m3。候选条文必须与查询达到 0.08 的字符 2-gram 重叠率，或语义相似度达到 0.35，才会被召回。时效状态参与排序加权（现行 1.0 · 已修订 0.85 · 时效不明 0.7 · 已废止 0.3）——废止条文被降权并标注，绝不静默删除。
 
 **咨询状态机。** LangGraph 工作流依次执行事实结构化 → 检索 → 双视角对抗 → NLI 校验 → 意见组装；任何未通过校验的结论在发布前都会中断等待人工裁决。操作员可批准或驳回，检查点存储保证会话可恢复。
 
-**模拟法庭。** 七阶段庭审模拟——案情受理 → 事实固定 → 起诉立案 → 证据审查 → 对抗辩论 → 辩论终结 → 模拟宣判——以 SSE 流式推送，按会话持久化，可导出带完整引用链的 Markdown 或 PDF。
+**模拟法庭。** 七阶段庭审模拟——案情受理 → 事实固定 → 起诉立案 → 证据审查 → 对抗辩论 → 辩论终结 → 模拟宣判——由 LangGraph 状态机驱动，以 SSE 流式推送，按会话持久化，可导出带完整引用链的 Markdown 或 PDF。
+
+**案件事实板。** 案情被结构化为四分区面板——当事人关系、时间线、争议焦点、证据矩阵——面板数据由浏览器持有，服务端不存案情。证据可与事实节点、争议焦点双向绑定。事实只有经过一次显式状态流转、且必须给出确认依据，才能成为 `confirmed`；当事人陈述永远不会被自动确认。
+
+**五段式法律意见书。** 意见书按固定五段输出——事实认定 → 法律适用 → 风险等级 → 行动建议 → 限制提示——每一段结论都挂着支撑它的引用，文档返回前还会校验引用完整性。
+
+**带已核验时效的程序指引。** 针对给定事实集，引擎列出可用路径（协商 → 调解 → 劳动仲裁 → 商事仲裁 → 诉讼），标出尚未满足的前置条件，并把每条路径的时效挂到它实际依据的条文上。只有被引条文确实存在于官源库时，期限才标记为已核验；否则一律标为待核实，绝不编造。
+
+**分步问卷。** 八种生活场景进入一份简短且带校验的问卷，问卷的结构化摘要会预填咨询框。问卷收集到的所有内容都记为"主张"，而不是已确认事实——只有显式状态流转能确认陈述，因此问卷摘要的已确认计数恒为 0。
 
 **大白话解释层。** 开关（默认开启）把答案的大白话解读放在专业分析之上，内置 26 个法律术语，点击即释义并附一句日常类比。措辞完全由后端实际返回的引用组装而成——绝不引入未被检索到的法律依据。
 
@@ -83,7 +87,7 @@ EXCLUSLAYWER 是一套法律推理引擎，而不是一个聊天壳。它从官�
 
 **跨法域对比与知识图谱。** 同一主题可以横跨四个法域拉取，`ANALOGOUS_TO` 边连接对应规则。图谱有 Neo4j 时走 Neo4j，没有时回退到 55 节点 / 64 边的快照，问答链路不中断。
 
-**配套工具。** 五段式意见书、合同文本扫描（PDF 与粘贴文本）、判例检索、OCR / 多模态通路，以及法定经济补偿、二倍工资、人身损害赔偿三类计算器，还有一个把用户反馈回流到 Golden Set 的通道。
+**配套工具。** 合同文本扫描（PDF 与粘贴文本；PDF 解析需本机安装 pypdf，否则扫描降级为粘贴文本输入），运行在脱敏示例记录种子数据上的类案匹配（不是裁判文书库），法定经济补偿、二倍工资、人身损害赔偿三类计算器，以及一个把用户反馈回流到 Golden Set 的通道。
 
 **界面细节。** 亮暗双主题、玻璃拟态与新拟态表面（由 CSS 自定义属性驱动）、骨架屏、键盘可达控件、`prefers-reduced-motion` 支持，图标全部内联 SVG——无 emoji、无图标字体、运行时无外部资源。
 
@@ -97,14 +101,14 @@ EXCLUSLAYWER 是一套法律推理引擎，而不是一个聊天壳。它从官�
 | 结论—依据一致性（NLI） | **100 %** | ≥ 90 % |
 | 时效判定准确率 | **100 %** | ≥ 99 % |
 | 庭审 Golden Set（10 例） | 行为闸门全过，四项指标在阈值内 | — |
-| 后端测试（pytest） | **113 passed · 4 skipped · 0 failed** | 0 failed |
-| 前端测试（vitest） | **56 / 56**，分布在 7 个测试文件 | 全绿 |
-| 生产构建（`next build`） | **exit 0 · 0 警告**——`/` 22.9 kB，First Load 132 kB | — |
+| 后端测试（pytest） | **224 passed · 4 skipped · 0 failed** | 0 failed |
+| 前端测试（vitest） | **105 passed · 2 skipped**，分布在 11 个测试文件 | 0 failed |
+| 生产构建（`next build`） | **exit 0 · 0 警告**——`/` 30.3 kB，First Load 140 kB | — |
 | Lighthouse，场景页（`/`） | perf **0.99** · a11y **1.00** · LCP **2.0 s** · CLS **0** · TBT 90 ms | LCP < 2.5 s，CLS < 0.1 |
 | Lighthouse，模拟法庭（`/mock-trial`） | perf **1.00** · a11y **1.00** · LCP **1.9 s** · CLS **0** · TBT 50 ms | LCP < 2.5 s，CLS < 0.1 |
 | 交互延迟（INP） | **N/A**——无头审计不产生交互样本，待复测 | < 200 ms，未验证 |
 
-后端跳过的 4 例是 Neo4j 真库校验：需要运行中的 Docker 实例，而覆盖同一路径的快照后端每次测试都会跑。INP 标注为 N/A 而不是猜测值，因为无头 Lighthouse 运行不记录指针或键盘交互。
+后端跳过的 4 例是 Neo4j 真库校验：需要运行中的 Docker 实例，而覆盖同一路径的快照后端每次测试都会跑。前端跳过的 2 例是 G6 画布渲染测试：jsdom 没有 2D 画布上下文（`node-canvas` 依赖从未声明），因此这两例被跳过而不是删除，真实渲染改由端到端测试覆盖。INP 标注为 N/A 而不是猜测值，因为无头 Lighthouse 运行不记录指针或键盘交互。
 
 方法论、阈值与完整矩阵见 [docs/eval.md](docs/eval.md) · [docs/regression-report.md](docs/regression-report.md)。
 
@@ -117,12 +121,19 @@ EXCLUSLAYWER 是一套法律推理引擎，而不是一个聊天壳。它从官�
 3. **时效感知。** 每一条文都连同状态、生效日期与修订沿革一起入库。已被取代的条文降权保留以备查考，绝不悄悄删除。
 4. **多法域可比。** 中国、日本、韩国共用一套大陆法系 schema；新加坡是普通法系，另设判例层。法域之间的差异是数据问题，不是架构问题。
 
+另有四条约束落在数据层，而不是提示词里：
+
+5. **事实只能经显式流转成为 `confirmed`。** 其余状态——待核实、待查、假设、主张——彼此独立，确认时必须说明依据。陈述永远不会被自动确认。
+6. **问卷作答一律记为主张。** 问卷摘要的已确认计数恒为 0，场景走查永远不会自动升级为既定事实基础。
+7. **无引用即降级。** 无法与检索到的条文对应的结论会被标为证据不足，而不是当作事实陈述。
+8. **时效只有挂上真实条文才算已核验。** 条文要在官源库中查得到；查不到时期限标为待核实，对应路径一并降级。
+
 ## 系统架构
 
 ```mermaid
 flowchart TB
   subgraph FE["前端 — Next.js 14"]
-    UI["咨询 · 意见书 · 合同 · 判例<br/>模拟法庭 · 工具箱 · 知识图谱"]
+    UI["咨询 · 意见书 · 事实板<br/>问卷 · 程序指引 · 模拟法庭<br/>工具箱 · 知识图谱"]
     KEYS["BYOK 密钥<br/>仅存于浏览器 localStorage"]
   end
   subgraph GW["网关 — FastAPI"]
@@ -130,12 +141,13 @@ flowchart TB
   end
   subgraph CORE["推理内核"]
     LG["LangGraph 状态机<br/>咨询机 + 庭审机 · interrupt / resume<br/>SQLite 检查点"]
-    RAG["RAG 内核<br/>BGE-M3 嵌入 · 检索 · 重排<br/>2-gram 闸门 · 状态权重 · NLI 校验"]
+    RAG["RAG 内核<br/>哈希 / BGE-M3 嵌入 · 检索 · 重排<br/>2-gram 闸门 · 状态权重 · NLI 校验"]
+    FACTS["事实管线<br/>结构化 · 事实板 · 状态流转 · 证据关联"]
     KGC["知识与计算<br/>Neo4j 图谱 · 跨法域对比<br/>计算器 · MD/PDF 导出"]
   end
   subgraph DATA["数据面"]
     VS["Milvus Lite / Milvus Standalone / NumPy 存储"]
-    STAT["official_statutes.json — 7,054 条"]
+    STAT["official_statutes.json — 7,147 条"]
     GOLD["Golden Set 100 + 庭审集 10"]
   end
 
@@ -143,8 +155,10 @@ flowchart TB
   KEYS -.->|"浏览器直连服务商"| LLM["LLM 服务商"]
   GUARD --> LG
   GUARD --> RAG
+  GUARD --> FACTS
   GUARD --> KGC
   LG --> RAG
+  LG --> FACTS
   LG --> KGC
   RAG --> VS
   VS --> STAT
@@ -156,32 +170,34 @@ flowchart TB
 
 | 层次 | 技术 | 说明 |
 | --- | --- | --- |
-| 前端 | Next.js 14.2.5 · React 18.3 · TypeScript 5.5 · Tailwind CSS 3.4 | App Router，两条路由均为静态导出 |
+| 前端 | Next.js 14.2.5 · React 18.3.1 · TypeScript 5.5.3 · Tailwind CSS 3.4 | App Router，两条路由均为静态导出 |
 | 图谱与图标 | AntV G6 5.1 · lucide-react 0.408 | 知识图谱画布；内联 SVG，不用 emoji |
 | API | FastAPI ≥ 0.110 · Pydantic ≥ 2.6 · pydantic-settings ≥ 2.2 · uvicorn ≥ 0.29 | REST 加 SSE 流式 |
 | 编排 | LangGraph ≥ 0.2 · langgraph-checkpoint-sqlite ≥ 2.0 | 两台状态机，支持中断与恢复 |
-| 检索 | FlagEmbedding（BGE-M3、bge-reranker-v2-m3）· pymilvus ≥ 2.4 · NumPy 兜底 | 模型源不可达时重排自动退回向量相似度排序 |
+| 检索 | FlagEmbedding（BGE-M3、bge-reranker-v2-m3）· pymilvus ≥ 2.4 · NumPy 兜底 | 两条嵌入路径——离线哈希或 BGE-M3；模型源不可达时重排自动退回向量相似度排序 |
 | 文档 | pypdf ≥ 4.0 · reportlab ≥ 4.0 | 合同扫描、法条 PDF 清洗、庭审记录导出 |
 | 基础设施 | Docker Compose · Redis 7 · Milvus 2.4.4（etcd + MinIO）· Neo4j 5.20 · Celery worker | 最小与完整两档 profile |
-| 测试 | pytest ≥ 8.0 · vitest 2.1 · Lighthouse 12.8 · Playwright（Chromium） | 后端 117 例、前端 56 例，含可访问性与性能闸门 |
-| 运行时 | Python ≥ 3.11（实测 3.13.12）· Node ≥ 18（实测 22.22） | 前端工具链建议 Node 22 |
+| 测试 | pytest 9.2.0 · vitest 2.1.9 · Lighthouse 12.8 · Playwright（Chromium） | 后端 228 例、前端 107 例，含可访问性与性能闸门 |
+| 运行时 | Python ≥ 3.11（实测 3.13.14）· Node 20+（实测 22.22.2） | 前端工具链建议 Node 22 |
 
 ## 法域与数据源
 
-**入库 7,054 条，全部取自官方公开门户。** 不使用也不支持任何商业数据库——Westlaw、LexisNexis、北大法宝、威科先行被明确排除在范围之外，数据管道里也没有对应的适配器。
+**入库 7,147 条，全部取自官方公开门户。** 不使用也不支持任何商业数据库——Westlaw、LexisNexis、北大法宝、威科先行被明确排除在范围之外，数据管道里也没有对应的适配器。
 
 | 法域 | 条数 | 官方来源 | 备注 |
 | --- | --- | --- | --- |
-| 中国 | 2,338 | [flk.npc.gov.cn](https://flk.npc.gov.cn) | 国家法律与行政法规；`sxx` 标志区分废止 / 旧版 / 现行 |
-| 日本 | 2,610 | [laws.e-gov.go.jp](https://laws.e-gov.go.jp) | e-Gov 法令検索，含 134 条附則（`附則`） |
+| 中国 | 2,392 | [flk.npc.gov.cn](https://flk.npc.gov.cn) | 国家法律与行政法规；`sxx` 标志区分废止 / 旧版 / 现行 |
+| 日本 | 2,610 | [laws.e-gov.go.jp](https://laws.e-gov.go.jp) | e-Gov 法令检索，含 134 条附则（`附則`） |
 | 韩国 | 1,856 | [law.go.kr](https://law.go.kr) | 韩国法令信息中心；宪法以官方名称入库 |
-| 新加坡 | 250 | [sso.agc.gov.sg](https://sso.agc.gov.sg) | Singapore Statutes Online：Contracts 107、CRTPA 9、Electronic Transactions 71、Sale of Goods 63 |
+| 新加坡 | 289 | [sso.agc.gov.sg](https://sso.agc.gov.sg) | 新加坡法令在线：宪法 107、合同法 107、第三方权利法 9、雇佣法 71、货物买卖法 63、时效法 1959 39 |
 
-中国、日本、韩国共用一套大陆法系 schema，因此"诉讼时效"这类概念可以一次跨三地查询。新加坡属普通法系，另设判例层，以判决而非法条作为锚点。
+中国、日本、韩国共用一套大陆法系 schema，因此像时效期限这样的概念可以在三者之间横向查询。新加坡是普通法系，另设判例层，锚定判例而不是法条。
 
-每一条文都保留法域、语种、状态、生效日期与修订沿革。重复入库是幂等的：upsert 以条文 id 为键。
+每一条文都连同法域、语言、状态、生效日期与修订沿革一起保存。重跑入库是幂等的：写入以条文 id 为键覆盖。
 
 ## 快速开始
+
+环境要求：Node 20+ 与 Python ≥ 3.11。前端工具链实测于 Node 22.22.2，后端实测于 Python 3.13.14。
 
 ```bash
 git clone https://github.com/zyh798-cell/excluslawyer.git
@@ -199,7 +215,7 @@ docker compose --profile full up --build
 ```
 
 - Web 界面 — <http://localhost:3000>
-- API 文档 — <http://localhost:8000/docs>
+- 接口文档 — <http://localhost:8000/docs>
 
 ### 源码运行
 
@@ -217,27 +233,27 @@ npm install
 npm run dev
 ```
 
-不装 `requirements-ml.txt` 引擎依然能端到端跑通：嵌入退回哈希向量，语言模型进入"只给法条摘录"的演示模式。确实降级，但绝不编造。
+不装 `requirements-ml.txt` 引擎依然端到端可跑：嵌入退回哈希向量，语言模型进入"只给法条摘录"的演示模式。确实降级，但绝不幻觉。
 
-若要从官方门户刷新法条库而不是使用内置种子：
+若要用官方门户刷新法条库，而不是使用随仓库附带的种子：
 
 ```bash
 cd backend
-python scripts/fetch_statutes.py --jur --ingest      # 空 --jur：不联网，只重建合并并灌库
+python scripts/fetch_statutes.py --jur --ingest      # 空 --jur：不联网，只合并并重建索引
 python scripts/build_kg.py                            # 重建知识图谱快照
 ```
 
-### BYOK ——自带密钥
+### BYOK —— 自带密钥
 
-模型访问是可选的，密钥永不到达服务端。
+模型接入是可选的，密钥不会到达服务端。
 
 1. 打开 Web 界面，展开页头的 **BYOK 设置**。
-2. 填入 OpenAI 兼容端点、API Key 与模型名。
-3. 密钥写入浏览器的 `localStorage`（键名 `excluslawyer.byok`）并留在那里。
+2. 填入 OpenAI 兼容的接口地址、API Key 与模型名。
+3. 密钥写入浏览器 `localStorage` 的 `excluslawyer.byok` 键，并留在那里。
 
-浏览器直接调用你选定的模型服务商。后端只暴露无状态的检索（`/api/retrieve`）与校验（`/api/verify`）接口；发往后端的每个载荷都断言不含密钥，服务端在设计上就不持有密钥。没有密钥时，答案退回摘录模式——只给法条原文，不生成自由文本。
+浏览器直接调用你选的服务商。后端只暴露无状态的检索（`/api/retrieve`）与校验（`/api/verify`）；发往后端的每个载荷都断言不含密钥，服务端也拒绝持有密钥。没有密钥时，答案退回抽取式模式——只给法条摘录，不做自由文本生成。
 
-若使用服务端演示模式，把 `.env.example` 复制为 `.env`，设置 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL`；BYOK 部署保持它们为空。
+如需服务端演示模式，把 `.env.example` 复制为 `.env`，并设置 `LLM_BASE_URL`、`LLM_API_KEY` 与 `LLM_MODEL`。BYOK 部署下保持为空。
 
 ## 仓库结构
 
@@ -246,26 +262,26 @@ excluslawyer/
 ├── backend/
 │   ├── app/
 │   │   ├── api/             # REST 与 SSE 路由
-│   │   ├── core/            # LLM 客户端 · 提示词 · 安全守卫
-│   │   ├── data_pipeline/   # 官源抓取器与归一化
+│   │   ├── core/            # 模型客户端 · 提示词 · 安全守卫
+│   │   ├── data_pipeline/   # 官方源抓取器与归一化
 │   │   ├── eval/            # Golden Set 运行器
 │   │   ├── graph/           # LangGraph 咨询机与庭审机
 │   │   ├── kg/              # schema · 构建器 · Neo4j 后端 · 快照
 │   │   ├── rag/             # 嵌入器 · 检索器 · 向量存储
-│   │   ├── services/        # ask · opinion · trial · compare · 导出
+│   │   ├── services/        # 咨询 · 意见书 · 事实 · 问卷 · 程序指引 · 庭审 · 对比 · 导出
 │   │   └── main.py
 │   ├── data/                # 法条 · Golden Set · 图谱快照（部分被 git 忽略）
 │   ├── scripts/             # fetch_statutes · ingest_cn · build_kg · golden_regression
-│   └── tests/               # 收集 117 例 — 113 passed · 4 skipped
+│   └── tests/               # 收集 228 例 — 224 passed · 4 skipped
 ├── frontend/
 │   ├── src/app/             # 路由：/ 与 /mock-trial
-│   ├── src/components/      # UI 组件
+│   ├── src/components/      # 界面组件
 │   ├── src/config/          # 场景配置
-│   ├── src/lib/             # API 客户端 · 主题 · 白话引擎 · 术语表
-│   └── src/test/            # vitest 用例 — 56 例
-├── assets/                  # 品牌矢量源文件（logo.svg）
-├── tools/                  # 品牌资产构建器与 README 一致性校验脚本
-├── docs/                    # 文档集与品牌资源
+│   ├── src/lib/             # 接口客户端 · 主题 · 白话引擎 · 术语表
+│   └── src/test/            # vitest 套件 — 107 例（105 passed · 2 skipped）
+├── assets/                  # 品牌矢量源（logo.svg）
+├── tools/                  # 品牌素材构建器与 README 一致性校验器
+├── docs/                    # 文档集与品牌素材
 ├── docker-compose.yml
 ├── .env.example
 └── LICENSE
@@ -275,74 +291,79 @@ excluslawyer/
 
 | 文档 | 内容 |
 | --- | --- |
-| [docs/architecture.md](docs/architecture.md) | 双后端检索、BGE-M3 流水线、知识图谱、官源数据管道、SGA 1979 PDF 清洗 |
-| [docs/scenario-entry.md](docs/scenario-entry.md) | 场景化入口层：八种生活场景、分步问卷、结构化摘要预填、可访问性整改记录 |
-| [docs/plain-explain.md](docs/plain-explain.md) | 大白话解释层：模式开关、生成规则、分区布局、26 条术语释义 |
-| [docs/mock-court.md](docs/mock-court.md) | 模拟法庭状态机、七个庭审阶段、证据与时效机制、MD 与 PDF 导出 |
-| [docs/mock-trial.md](docs/mock-trial.md) | 实现笔记：检查点序列化、SSE 分帧、导出 schema |
-| [docs/eval.md](docs/eval.md) | Golden Set 方法论、幻觉率验证、回归矩阵 |
-| [docs/regression-report.md](docs/regression-report.md) | 本轮回归报告：测试数、构建产物、Lighthouse 结果、人工核对矩阵 |
-| [docs/known-issues.md](docs/known-issues.md) | 遗留缺陷清单：现象、根因、影响、修复计划与逐项状态 |
+| [docs/architecture.md](docs/architecture.md) | 双后端检索、BGE-M3 管线、知识图谱、官方源入库、SGA 1979 PDF 清洗 |
+| [docs/scenario-entry.md](docs/scenario-entry.md) | 场景化入口层：八种生活场景、分步问卷、结构化摘要预填、无障碍工作 |
+| [docs/plain-explain.md](docs/plain-explain.md) | 白话解释层：模式开关、生成规则、版式布局、26 词术语表 |
+| [docs/mock-court.md](docs/mock-court.md) | 模拟法庭状态机、七阶段庭审、证据与限制机制、MD 与 PDF 导出 |
+| [docs/mock-trial.md](docs/mock-trial.md) | 实现说明：检查点序列化、SSE 分帧、导出结构 |
+| [docs/eval.md](docs/eval.md) | Golden Set 方法论、幻觉校验、回归矩阵 |
+| [docs/regression-report.md](docs/regression-report.md) | 本轮回归报告：测试数字、构建产物、Lighthouse 结果、人工核验矩阵 |
+| [docs/known-issues.md](docs/known-issues.md) | 已知问题清单：现象、根因、影响范围、修复计划、逐项状态 |
 
-品牌资源与文档同目录：`docs/banner.svg`（动态横幅）、`docs/logo.svg`（120 × 120 动态标识）、`docs/favicon.svg`（16 / 24 / 32 px 单色剪影）与 `assets/logo.svg`（静态矢量母版）。每个文件都是自包含 SVG，动效以内联 CSS 实现，无任何外部依赖；在 `prefers-reduced-motion: reduce` 下动效自动关闭。
+品牌素材与文档放在一起：[docs/banner.svg](docs/banner.svg)（流光横幅）、[docs/logo.svg](docs/logo.svg)（120 × 120 动效标识）、[docs/favicon.svg](docs/favicon.svg)（16 / 24 / 32 px 单色剪影）与 [assets/logo.svg](assets/logo.svg)（静态矢量母版）。每个文件都是自包含 SVG，内联 CSS 动效，无外部依赖；在 `prefers-reduced-motion: reduce` 下动效关闭。
+
+当前标识有两个文件。`assets/logo.svg` 是静态矢量母版，构建管线以它为准；`docs/logo.png` 是同一幅原稿经抠图合成产出的位图渲染。本文件的 Hero 区只放文字标题：黑猫正式稿仍在定稿中，因此暂不嵌图，待正式稿到位后再补上标识。
 
 ## 状态与路线图
 
-**v0.1.0 是预发布版本。** 引擎、模拟法庭、大白话解释层与数据管道均已可用并通过测试。界面目前仅有简体中文。
+**v0.1.0 是预发布版本。** 引擎、模拟法庭、白话解释层、事实管线与数据管道均已跑通并有测试覆盖。界面目前仅有简体中文。
 
 ### 进行中
 
-- 问卷结构化 schema 与服务端校验（当前问卷只在浏览器端校验）
-- 程序指引——"下一步该做什么"的行动清单，与官方立案渠道与诉讼时效联动
-- 多语言界面——文档已有四语，产品界面尚未提供
-- 白话个性化生成——后端若产出 `plain_answer` 字段，前端将优先取用而非使用确定性模板
+- 多语言界面——文档已有四种语言，产品界面还没有
+- 白话个性化生成——后端可能返回 `plain_answer` 字段，前端会优先采用它而不是确定性模板
 - 证据助手、文书模板生成、跨境专题包
-- 26 条中文术语之外的多语术语对照
+- 26 个中文术语之外的多语言术语表
+- 黑猫正式标识——正式稿定稿后补入 Hero 区
+- OCR——实现为可选插拔层（先 PaddleOCR，再 pytesseract）；未安装 OCR 后端时引擎如实降级为文本粘贴，不会假装读图
+- 类案参考——目前只有脱敏的示例记录种子数据，不是裁判文书库
 
 ### 规划中
 
 - 公开评测看板
-- 脱敏 Demo 案例库
-- 浏览器插件
+- 脱敏演示案例库
+- 浏览器扩展
 - 移动端 PWA
-- 新增法域
+- 更多法域
 
 ## 已知限制
 
-- **一致性校验是词面而非语义。** NLI 环节用字符与词的集合重叠近似"结论是否与依据相符"。它的取向是保守的——对不上就降级而不是放行——但表述正确却用词不同的结论可能被低估。
-- **交互延迟尚未测量。** Lighthouse 无头运行不产生交互 trace，因此 INP 标注为 N/A 而不是猜测值。两条路由的 LCP 与 CLS 均在预算内。
-- **图谱测试需要 Docker。** 没有可连的 Neo4j 实例时，4 个用例被跳过；相应的快照后端已有覆盖。
-- **两套庭审 API 并存。** 旧的轮次制接口为兼容保留并已标记待移除；界面已改用状态机。
-- **新加坡门户对频率敏感。** 其 WAF 会间歇性拒绝自动请求，管道做法是等冷却后增量补齐，而不是盲目重试。
-- **跨法域种子条目需要复核。** 部分主题级对比行是概要种子，已标注"需官源核对"。
-- **大白话层是模板化的。** 它只做翻译与解释，不调用语言模型，因此不会比它拿到的引用更具体。
-- **界面语言只有简体中文。** 文档是多语的，产品还不是。
+- **一致性校验是词面的，不是语义的。** NLI 阶段用字符与词面重叠近似"结论是否与依据一致"。它的取舍是保守的——不匹配会降级而不是放行——但换一种正确说法也可能得分偏低。
+- **交互延迟未测量。** Lighthouse 无头运行不产生交互轨迹，因此 INP 标注为 N/A 而不是猜测值。两条路由的 LCP 与 CLS 都在预算内。
+- **图谱测试需要 Docker。** 跑不到 Neo4j 实例时跳过 4 例，改由快照后端覆盖。
+- **两套庭审接口并存。** 旧的轮次制接口（`/api/trial/start`、`/api/trial/turn`）已无界面调用，标记待移除；受支持的是 `/api/trial/graph/*` 下的状态机。
+- **OCR 是插拔层，不是已交付能力。** 没有 PaddleOCR 或 Tesseract 后端时，多模态通路会明确提示改为粘贴文本，而不是静默失败。
+- **类案参考跑在种子数据上。** 其语料是一小批脱敏示例，只能演示匹配机制，不能代表真实判例。
+- **新加坡门户对频率敏感。** 其 WAF 会间歇拒绝自动化请求；管道选择等冷却后增量补齐，而不是盲目重试。
+- **跨法域种子条目需要核验。** 部分主题级对比行是概括性种子，已标注需要官方确认。
+- **白话解释层是模板化的。** 它做翻译与解释，不调用语言模型，因此不会比它拿到的引用更具体。
+- **界面语言仅有简体中文。** 文档是多语言的，产品还不是。
 
 ## 安全、隐私与合规
 
-- **案件数据留在本地。** 文书与案件材料由运行引擎的这台机器解析。除非你自己配置，否则不会上传到第三方服务，也不会被用于模型训练。
-- **文书默认不落盘。** 解析出的文本只在当前会话内保留，需要显式操作才会保存。
-- **提示词注入被物理隔离。** 检索到的文书与用户文本一律以不可信数据包裹，与系统提示词分开存放；越狱模板会被识别并拒答。
-- **密钥永不到达服务端。** BYOK 密钥存放在浏览器 `localStorage`，由浏览器直连服务商，发往后端的载荷断言不含密钥，报错输出打码。
-- **只用官方公开源。** 法条文本来自公开法律门户；法院文书入库前做隐私脱敏。不接任何商业数据库。
+- **案件数据留在本地。** 文档与案件材料在运行引擎的机器上解析。除非你自己配置，否则不会有任何内容上传到第三方服务，也不会用于模型训练。
+- **文档不会自行留存。** 解析出的文本只保留在当前会话，需要显式操作才会保存。
+- **提示词注入被隔离。** 检索到的文档与用户文本被包裹为不可信数据，与系统提示词物理隔离；越狱模板会被识别并拒绝。
+- **密钥永不到达服务端。** BYOK 密钥存放在浏览器 `localStorage`，浏览器直连服务商，发往后端的载荷断言不含密钥，错误输出也会打码。
+- **只用官方公开源。** 法条文本来自公开法律门户；裁判文书入库前先做隐私清洗。没有连接任何商业数据库。
 - **按设计拒绝。** 刑事辩护策略、诉讼代理等需要执业资质的产出一律拒绝，并引导至持证律师。
-- **本仓库只提供代码。** 部署公开实例的运营者自行承担法律、隐私与安全责任；项目不提供任何担保，也不提供托管。
+- **本仓库只交付代码。** 部署公开实例的运营者自行承担法律、隐私与安全责任；项目不提供担保，也不提供托管。
 
 ## 参与贡献
 
-欢迎提交 issue 与 pull request，尤其是能收紧引用、改善失败检索案例或把覆盖扩展到新法域的改动。
+欢迎提 issue 与 pull request，尤其是能收紧一处引用、改进一个失败检索用例，或把覆盖扩展到另一个法域的改动。
 
-- 提交前跑通后端测试：`cd backend && python -m pytest tests/ -q`
-- 跑通前端测试：`cd frontend && npm test`
-- 保持四条核心原则不变——削弱溯源、对抗、时效或法域可比性的改动不会被合入。
-- 新增法域必须使用官方公开源，并写明抓取方式、质量闸门与测试。
-- 遵循既有代码风格，面向用户的文案不得使用 emoji——图标一律内联 SVG。
+- 提交前先跑后端套件：`cd backend && python -m pytest tests/ -q`
+- 跑前端套件：`cd frontend && npm test`
+- 保持四条核心原则不被削弱——削弱溯源、对抗审查、时效感知或法域可比性的改动不会合入。
+- 新增法域支持必须使用官方公开源，并写明入库方法、质量闸门与测试。
+- 沿用既有代码风格，用户可见文案不得含 emoji——图标一律内联 SVG。
 
 ## 许可证
 
-- **代码** — [AGPL-3.0](LICENSE)。引擎源码以 GNU Affero General Public License v3 授权。
-- **数据集** — 法条文本与知识图谱快照以 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 发布。法条表述来自官方公开法律数据库（flk.npc.gov.cn、laws.e-gov.go.jp、law.go.kr、sso.agc.gov.sg）；结构化、清洗与图谱构建属原创工作，署名后可非商业复用。
+- **代码** — [AGPL-3.0](LICENSE)。引擎源码以 GNU Affero 通用公共许可证 v3 授权。
+- **数据集** — 法条文本与知识图谱快照以 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 发布。法条文字来自官方公开法律数据库（flk.npc.gov.cn、laws.e-gov.go.jp、law.go.kr、sso.agc.gov.sg）；结构化、清洗与图谱构建为原创工作，署名后可非商业复用。
 
 ---
 
-<p align="center"><em>Intelligence · Precision · Open by design</em></p>
+<p align="center"><em>智能 · 精准 · 开放设计</em></p>

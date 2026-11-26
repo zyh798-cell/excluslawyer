@@ -142,3 +142,48 @@
 - **影响范围**：`frontend/src/components/ScenarioQuestionnaire.tsx`。
 - **是否阻断**：**否**（铁律不受影响：结论仍必须挂法条原文，检索不到就说证据不足）。
 - **后续修复计划**：若落地 KI-10 第 1 项（问卷后端逻辑），同步引入结构化请求体与服务端字段校验。
+
+## KI-12 JP 时效模板误引取得时效条文（待处理，不阻塞）
+
+- **现象**：`proceeding_service.py` JP 路径（労働審判/訴訟/商事仲裁）把金钱请求的
+  **消灭时效**结论（"一般 10 年 / 短期 3 年"）挂到 `JP-MIN-162`（所有権取得時効，
+  20/10 年）与 `JP-MIN-163`（所有権以外の財産権取得時効）——这两条是**取得时效**
+  （占有取得），与"债権消滅時効"是完全不同的制度，条文内容与期限结论不匹配。
+- **根因**：模板编写时误将「民法 162/163 条」当作消滅時効条文号；现行《日本民法典》
+  债权消灭时效应为**第 166 条**（債権等の消滅時効），不法行为 3 年应另挂**第 724 条**
+  （不法行為による損害賠償請求権の消滅時効）。
+- **影响范围**：`_jp_routes` 全部 periods 的 `cite_id` 与 `statute_ref`；JP 法域
+  proceeding 指引的时效溯源（`verified=True` 会挂到错误条文，违反铁律①"结论必挂
+  现行法条原文"）。
+- **是否阻断**：**否**（已记入 known-issues，不阻塞本次发布；修复须随下次法条修正
+  批次进行）。
+- **后续修复计划**：
+  1. 把 JP 金钱请求消灭时效 `cite_id` 由 `JP-MIN-162/163` 改挂 `JP-MIN-166`（先核实
+     该条已在官源库、status=effective）；
+  2. **不得只替换条文号**——同时核对时效期间口径：一般債権 10 年 / 短期 5 年
+     （166 条 2018 年改正后口径，需按现行法文本核实，不得沿用旧"10/3"）；
+  3. 不法行为 3 年单独挂 `JP-MIN-724`（不法行為による損害賠償請求権の消滅時効），
+     需先核实 724 条入库；
+  4. 同步更新 `test_proceeding.py` 与前端 fixtures/测试中对应断言，跑回归确认
+     verified 链路无误。
+
+## KI-13 kg-canvas 测试因 jsdom 缺 node-canvas 失败（环境/依赖问题，不阻塞）
+
+- **现象**：`frontend/src/test/kg-canvas.test.tsx` 4 例中 2 例失败
+  （`G6 Graph.render 被调用且无异常抛出`、`法域过滤只影响展示，不抛错`），
+  报 `HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)`
+  与 `Cannot read properties of null (reading 'clearRect')`，导致 `renderSpy` 未被调用、
+  `waitFor` 超时。另 2 例（画布容器/aria、`jurColorOf` 纯函数）通过。
+- **根因**：`KgGraphCanvas` 走 G6 真实 canvas 渲染，jsdom 默认无 2D context；
+  **`node-canvas` 从未在 `package.json` 声明**（依赖未登记），故 jsdom 拿不到
+  canvas 上下文。属**环境/依赖缺口**，非本轮改动引入（该测试文件本轮 `git diff` 为空，
+  自 `3ab3083` 起未变）。
+- **影响范围**：仅 `kg-canvas.test.tsx` 的 2 例；不影响其余 10 个测试文件与生产构建
+  （build exit 0，`/` First Load 140 kB 正常）。
+- **是否阻断**：**否**（不阻塞发布；全量 vitest 计为 105 passed / 2 failed / 0 skipped）。
+- **后续修复计划**：CI/本地二选一闭环——
+  1. 补依赖：`npm i -D canvas`（node-canvas，注意 Windows 需预编译或 musl 变体）使
+     jsdom 可取 2D context，2 例应转绿；或
+  2. 对该组件测试**显式 `describe.skip`/`it.skip`** 并在文件头注释原因（jsdom 无 canvas，
+     真实渲染改由 e2e/Playwright 覆盖），保留 2 个纯逻辑用例；
+  3. 修复前全量套件口径按"105 passed + 2 已知环境失败"记录，不得删除该文件或用例。

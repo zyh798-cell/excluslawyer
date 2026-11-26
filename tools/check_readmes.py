@@ -8,11 +8,69 @@ FILES = ["README.md", "README.zh-CN.md", "README.ja.md", "README.ko.md"]
 
 REQUIRED_SECTIONS = 14
 
-# numbers that must appear identically in every language
+# numbers that must appear identically in every language.
+# Format: (semantic_key, literal). The key names the statistic so a literal
+# shared by two different metrics (e.g. 0.35 is both the retrieval semantic
+# gate and the NLI threshold) is never silently reused for the wrong metric.
 SHARED_TOKENS = [
-    "7,054", "2,338", "2,610", "1,856", "250", "113", "4 skipped", "49 / 49",
-    "0 %", "0.08", "0.35", "2.0 s", "1.9 s", "v0.1.0", "AGPL-3.0", "CC BY-NC 4.0",
-    "55", "64", "1.00", "120", "16 / 24 / 32",
+    # statute corpus (per-jurisdiction article counts)
+    ("corpus-total", "7,147"),
+    ("corpus-cn", "2,392"),
+    ("corpus-jp", "2,610"),
+    ("corpus-kr", "1,856"),
+    ("corpus-sg", "289"),
+    # test baselines (backend 224/4, frontend 105/2, collected 228/107)
+    ("pytest-passed", "224"),
+    ("pytest-skipped", "4 skipped"),
+    ("vitest-passed", "105"),
+    ("vitest-skipped", "2 skipped"),
+    ("pytest-collected", "228"),
+    ("vitest-collected", "107"),
+    ("failed-count", "0 failed"),
+    ("golden-behaviour", "100 / 100"),
+    # quality gates
+    ("hallucination-rate", "0 %"),
+    ("hallucination-threshold", "≤ 3 %"),
+    ("citation-recall-threshold", "≥ 98 %"),
+    ("nli-threshold", "≥ 90 %"),
+    ("timeliness-threshold", "≥ 99 %"),
+    # retrieval admission gates (backend/app/rag/retriever.py)
+    ("gate-overlap-0.08", "0.08"),
+    ("gate-semantic-0.35", "0.35"),
+    # build and performance
+    ("build-exit", "exit 0"),
+    ("route-size", "30.3 kB"),
+    ("first-load", "140 kB"),
+    ("lighthouse-perf", "0.99"),
+    ("lighthouse-a11y", "1.00"),
+    ("lcp-home", "2.0 s"),
+    ("lcp-trial", "1.9 s"),
+    ("tbt-home", "90 ms"),
+    ("tbt-trial", "50 ms"),
+    # knowledge graph snapshot (nodes / edges), glossary, brand assets
+    ("kg-nodes", "55"),
+    ("kg-edges", "64"),
+    ("glossary-terms", "26"),
+    ("logo-size", "120"),
+    ("favicon-sizes", "16 / 24 / 32"),
+    # versions
+    ("release", "v0.1.0"),
+    ("python-version", "3.13.14"),
+    ("node-version", "22.22.2"),
+    ("next-version", "14.2.5"),
+    ("react-version", "18.3.1"),
+    ("ts-version", "5.5.3"),
+    ("pytest-version", "9.2.0"),
+    ("vitest-version", "2.1.9"),
+    # licensing
+    ("code-license", "AGPL-3.0"),
+    ("dataset-license", "CC BY-NC 4.0"),
+]
+
+# The knowledge-graph counts must be stated as nodes and edges, never bare.
+KG_COUNT_LABELS = [
+    ("kg-nodes", "55", ("node", "节点", "ノード", "노드")),
+    ("kg-edges", "64", ("edge", "边", "エッジ", "엣지")),
 ]
 
 DOC_LINKS = [
@@ -75,9 +133,17 @@ def main():
             problems.append(f"{f}: only {len(h2)} level-2 sections (expect >= {REQUIRED_SECTIONS})")
 
         # badge / number parity
-        for tok in SHARED_TOKENS:
+        for key, tok in SHARED_TOKENS:
             if tok not in text:
-                problems.append(f"{f}: missing shared token {tok!r}")
+                problems.append(f"{f}: missing shared token {key!r} (literal {tok!r})")
+
+        # knowledge-graph counts must carry a node/edge label next to them
+        for key, num, labels in KG_COUNT_LABELS:
+            for m in re.finditer(re.escape(num), text):
+                window = text[max(0, m.start() - 40): m.end() + 40]
+                if not any(lb in window for lb in labels):
+                    problems.append(
+                        f"{f}: {key} {num!r} lacks a node/edge label :: {window!r}")
 
         # link targets must exist
         for link in re.findall(r"\]\(([^)]+)\)", text):
@@ -106,12 +172,6 @@ def main():
         if 'src="docs/banner.svg"' not in text:
             problems.append(f"{f}: banner not referenced via <img>")
 
-    # badge URLs identical across languages
-    for f, text in contents.items():
-        bad = re.findall(r'img\.shields\.io/badge/([^"]+)', text)
-        if bad:
-            print(f"{f}: {len(bad)} badges")
-
     # parity of badge set
     badge_sets = {f: set(re.findall(r'img\.shields\.io/badge/([^"]+)', t)) for f, t in contents.items()}
     base = badge_sets[FILES[0]]
@@ -119,11 +179,24 @@ def main():
         if s != base:
             problems.append(f"{f}: badge set differs from master ({len(s)} vs {len(base)})")
 
-    # table row parity (rough): count rows starting with '|'
+    # per-file summary, one line each: lines, table rows, H2, badges
     for f, t in contents.items():
         rows = len([l for l in t.split("\n") if l.strip().startswith("|")])
+        badges = len(re.findall(r'img\.shields\.io/badge/', t))
+        h2 = len(re.findall(r'^##\s', t, re.M))
         print(f"{f}: {len(t.splitlines())} lines, {rows} table rows, "
-              f"{len(re.findall(r'^##\s', t, re.M))} H2")
+              f"{h2} H2, {badges} badges")
+
+    # documentation table parity: the same real docs files, no extras, no missing
+    doc_set = {d for d in DOC_LINKS if d.startswith("docs/") and d.endswith(".md")}
+    for f, t in contents.items():
+        linked = {m for m in re.findall(r"\]\((docs/[^)#]+\.md)\)", t)}
+        missing = doc_set - linked
+        extra = linked - doc_set
+        if missing:
+            problems.append(f"{f}: documentation table missing {sorted(missing)}")
+        if extra:
+            problems.append(f"{f}: documentation table references non-whitelisted {sorted(extra)}")
 
     print()
     if problems:
