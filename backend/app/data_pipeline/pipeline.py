@@ -24,6 +24,7 @@ CORE_LAWS: dict[str, list[str]] = {
         "中华人民共和国民法典",
         "中华人民共和国劳动合同法",
         "中华人民共和国劳动法",
+        "中华人民共和国劳动争议调解仲裁法",
         "中华人民共和国刑法",
         "中华人民共和国消费者权益保护法",
         "中华人民共和国民事诉讼法",
@@ -45,6 +46,7 @@ CORE_LAWS: dict[str, list[str]] = {
         "Contracts (Rights of Third Parties) Act 2001",
         "Employment Act 1968",
         "Sale of Goods Act 1979",
+        "Limitation Act 1959",
     ],
 }
 
@@ -53,6 +55,7 @@ SG_ACT_CODES = {
     "Contracts (Rights of Third Parties) Act 2001": "CRTPA2001",
     "Employment Act 1968": "EmA1968",
     "Sale of Goods Act 1979": "SGA1979",
+    "Limitation Act 1959": "LA1959",
 }
 
 

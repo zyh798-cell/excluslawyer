@@ -15,6 +15,7 @@ LAW_TAGS = {
     "中华人民共和国刑法": "XF",
     "中华人民共和国消费者权益保护法": "XFZQ",
     "中华人民共和国劳动法": "LD",
+    "中华人民共和国劳动争议调解仲裁法": "LDZC",
     "日本国憲法": "KEN",
     "民法": "MIN",
     "労働基準法": "LAB",
@@ -29,6 +30,7 @@ LAW_TAGS = {
     "Constitution of the Republic of Singapore": "CONS",
     "Contracts (Rights of Third Parties) Act 2001": "CRTP",
     "Sale of Goods Act 1979": "SGA",
+    "Limitation Act 1959": "LA1959",
 }
 
 
@@ -45,8 +47,13 @@ def slug_tag(title: str) -> str:
 def article_key(article_no: str) -> str:
     """条号 → ID 片段：
     '第一百八十八条'→188 / '第1条'→1 / '제1조의2'→1-2 /
-    '第百条の二'→100-2 / '第一百三十三条之一'→133-1 / '1.'→1。
+    '第百条の二'→100-2 / '第一百三十三条之一'→133-1 / '1.'→1 /
+    '6A.'→6-A（SG 带字母条号，避免与 6. 撞 id）。
     """
+    # 带字母后缀的条号（SG: 6A/24A/24B/24C）→ 数字-字母
+    m_let = re.match(r"^\s*(\d+)\s*([A-Z])\.?\s*$", article_no)
+    if m_let:
+        return f"{m_let.group(1)}-{m_let.group(2)}"
     digits = re.findall(r"\d+", article_no)
     if digits:
         key = "-".join(digits)

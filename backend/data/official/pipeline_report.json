@@ -1,8 +1,9 @@
 {
   "laws": [],
   "quality": {
-    "total": 7054,
+    "total": 7147,
     "laws": {
+      "中华人民共和国劳动争议调解仲裁法": 54,
       "中华人民共和国劳动合同法": 98,
       "中华人民共和国消费者权益保护法": 63,
       "中华人民共和国劳动法": 107,
@@ -20,6 +21,7 @@
       "Constitution of the Republic of Singapore": 107,
       "Contracts (Rights of Third Parties) Act 2001": 9,
       "Employment Act 1968": 71,
+      "Limitation Act 1959": 35,
       "Sale of Goods Act 1979": 63
     },
     "duplicate_ids": [],
@@ -182,6 +184,6 @@
         "...共缺 69 条"
       ]
     },
-    "avg_text_len": 242
+    "avg_text_len": 245
   }
 }
