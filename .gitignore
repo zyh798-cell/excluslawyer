@@ -13,6 +13,11 @@ backend/data/feedback*.jsonl
 model-cache/
 *.onnx
 
+# 官源抓取临时产物（HTML / 探针脚本 / 空文件），含 SG SSO 会话令牌，不入库
+# 注：HEAD 中已跟踪的 _raw/SGA1979.pdf、_raw/SGA1979.txt 属既有决策，
+# gitignore 不影响已跟踪文件，保持跟踪不动。
+backend/data/official/_raw/
+
 # 构建产物（向量库等，可由 ingest 脚本重建）
 backend/data/vector_*.pkl
 backend/data/numpy_store.pkl
@@ -21,6 +26,7 @@ backend/data/numpy_store.pkl
 backend/data/trial_checkpoints.sqlite
 backend/data/trial_sessions/
 *.sqlite
+*.sqlite3
 
 # Node / Next.js
 node_modules/
@@ -32,6 +38,7 @@ frontend/tsconfig.tsbuildinfo
 # 环境与密钥（BYOK 的 Key 只在浏览器 localStorage，后端 .env 不入库）
 .env
 .env.local
+.env.*.local
 *.pem
 *.key
 

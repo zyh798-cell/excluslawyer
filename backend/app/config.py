@@ -30,7 +30,8 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     neo4j_uri: str = "bolt://localhost:7687"
     neo4j_user: str = "neo4j"
-    neo4j_password: str = "excluslawyer"
+    # 占位符：本地开发可自行设置；生产部署必须改为强密码，不要沿用默认值
+    neo4j_password: str = "your-neo4j-password"
 
     # CORS：本地开发前端
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
