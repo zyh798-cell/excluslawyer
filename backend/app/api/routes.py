@@ -19,19 +19,32 @@ from app.models.schemas import (
     CalcResponse,
     CaseSearchRequest,
     CaseSearchResponse,
+    CaseSummary,
     CompareRequest,
     CompareResponse,
     ConsultGraphRequest,
     ConsultGraphResponse,
     ContractScanRequest,
     ContractScanResponse,
+    EvidenceLinkRequest,
+    EvidenceLinkResponse,
+    FactBoard,
+    FactBoardRequest,
+    FactTransitionRequest,
+    FactTransitionResponse,
     FeedbackRequest,
     KgQueryResponse,
     NliResult,
     OpinionRequest,
     OpinionResponse,
+    QuestionnaireDefinition,
+    QuestionnaireSummaryRequest,
+    QuestionnaireSubmitRequest,
+    QuestionnaireSubmitResponse,
     RetrieveRequest,
     RetrieveResponse,
+    RouteGuidance,
+    RouteGuidanceRequest,
     StatuteTimeline,
     TrialSession,
     TrialStartRequest,
@@ -100,14 +113,192 @@ def structure_facts_endpoint(req: dict) -> dict:
 
 @router.post("/opinion", response_model=OpinionResponse)
 def opinion(req: OpinionRequest, request: Request) -> OpinionResponse:
-    """P0-3：案情 → 事实结构化 + 法条检索 + 五段式法律意见书。"""
-    scan = scan_untrusted(req.narrative)
-    if not scan.safe:
-        raise HTTPException(status_code=400, detail=scan.detail)
+    """P0-3：案情/事实集合 → 事实结构化 + 法条检索 + 五段式法律意见书。
+
+    入参可选其一：narrative（会话案情）或 fact_set（案件事实集合）。
+    输出 sections（五段纯文本）+ document（五段结构化，含结论-引用逐条对应、
+    引用完整性校验、演示/服务端生成标注）。
+    """
+    narrative = (req.narrative or "").strip()
+    if narrative:
+        scan = scan_untrusted(narrative)
+        if not scan.safe:
+            raise HTTPException(status_code=400, detail=scan.detail)
     from app.services.opinion_service import OpinionService
 
     svc = OpinionService(request.app.state.retriever)
     return svc.build(req)
+
+
+# ============ P2-13 案件事实板（四分区 + 状态流转，后端无状态校验） ============
+
+
+@router.post("/facts/board", response_model=FactBoard)
+def facts_board(req: FactBoardRequest) -> FactBoard:
+    """案情/事实集合 → 四分区案件事实板（当事人关系/时间线/争议焦点/证据矩阵）。
+
+    复用 structure_facts 规则抽取（确定性，无 LLM）；板数据由前端持有，
+    案情不落服务端存储；演示抽取以 demo_note 标注。
+    """
+    narrative = (req.narrative or "").strip()
+    if narrative:
+        scan = scan_untrusted(narrative)
+        if not scan.safe:
+            raise HTTPException(status_code=400, detail=scan.detail)
+    from app.services.facts_board_service import build_fact_board
+
+    try:
+        return build_fact_board(
+            narrative=narrative or None,
+            fact_set=req.fact_set,
+            jurisdiction=req.jurisdiction,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/facts/transition", response_model=FactTransitionResponse)
+def facts_transition(req: FactTransitionRequest) -> FactTransitionResponse:
+    """单条事实状态流转（confirm/retract）。
+
+    校验：目标存在；confirm 必填依据（基于哪条陈述或证据）；重复确认/撤回
+    非 confirmed 均拒绝。假设/待核实事实进入 confirmed 的唯一路径即本接口。
+    """
+    from app.services.facts_board_service import transition_fact
+
+    try:
+        board, log = transition_fact(
+            req.board,
+            req.target_id,
+            req.action,
+            basis=req.basis,
+            actor=req.actor,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return FactTransitionResponse(board=board, log=log)
+
+
+@router.post("/facts/evidence-link", response_model=EvidenceLinkResponse)
+def facts_evidence_link(req: EvidenceLinkRequest) -> EvidenceLinkResponse:
+    """证据关联更新：证据 ↔ 事实节点 / 争议焦点绑定（双向同步 + 存在性校验）。
+
+    不触碰事实状态——confirmed 只能经 /facts/transition 产生。
+    """
+    from app.services.facts_board_service import link_evidence
+
+    try:
+        board = link_evidence(
+            req.board,
+            req.evidence_id,
+            proves_event_ids=req.proves_event_ids,
+            focus_ids=req.focus_ids,
+            status=req.status,
+            direction=req.direction,
+            notes=req.notes,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return EvidenceLinkResponse(board=board)
+
+
+# ============ 场景问卷后端接通（定义 / 提交校验 / 摘要聚合，后端无状态） ============
+
+
+@router.post("/questionnaire/definition", response_model=QuestionnaireDefinition)
+def questionnaire_definition(
+    scenario_id: str, jurisdiction: str = "CN"
+) -> QuestionnaireDefinition:
+    """按 场景×法域 返回问卷定义（步骤/题型/选项/校验规则/必填）。
+
+    CN/JP/KR 共用 base 定义（中性文案），SG 走普通法 overlay 差异层。
+    未知场景 / 该法域未开放的场景组合 → 404。
+    """
+    from app.services.questionnaire_defs import get_definition
+
+    try:
+        return get_definition(scenario_id, jurisdiction)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/questionnaire/submit", response_model=QuestionnaireSubmitResponse)
+def questionnaire_submit(req: QuestionnaireSubmitRequest) -> QuestionnaireSubmitResponse:
+    """回答提交（单步或整卷）。
+
+    - 自由文本先过注入扫描（命中 → 400）；
+    - 字段级校验（必填缺失/选项不合法/文本超长/日期非法/当事人字段不完整/未知步骤）
+      → 422，response body 携带 issues（指明哪一步哪一项）；
+    - submit_all=True 且校验通过 → response.summary 为聚合摘要
+      （narrative + fact_set + fact_board 投影 + 待核实项）。
+    后端无状态：进度/已答由前端持有，案情不落服务端存储。
+    """
+    from app.services import questionnaire_service
+
+    try:
+        injection = questionnaire_service.scan_submit_texts(req)
+        if injection:
+            raise HTTPException(status_code=400, detail=injection)
+        resp, issues = questionnaire_service.validate_submit(req)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if issues:
+        resp = resp.model_copy(update={"issues": issues})
+        raise HTTPException(
+            status_code=422,
+            detail={"issues": [i.model_dump() for i in issues]},
+        ) from None
+    return resp
+
+
+@router.post("/questionnaire/summary", response_model=CaseSummary)
+def questionnaire_summary(req: QuestionnaireSummaryRequest) -> CaseSummary:
+    """案情摘要生成（独立入口）：基于已答输出 narrative / fact_set / 待核实项。
+
+    缺项不阻断（进 to_verify_items / missing_items，不脑补）；
+    输出可投影到事实板与意见书（fact_set / fact_board 入口），与既有事实分层口径对齐。
+    """
+    from app.services import questionnaire_service
+
+    try:
+        injection = questionnaire_service.scan_summary_texts(req)
+        if injection:
+            raise HTTPException(status_code=400, detail=injection)
+        return questionnaire_service.build_summary(req)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+# ============ 程序路径指引（P0 普通人友好层：协商/调解/仲裁/诉讼） ============
+
+
+@router.post("/proceeding/routes", response_model=RouteGuidance)
+def proceeding_routes(req: RouteGuidanceRequest, request: Request) -> RouteGuidance:
+    """程序路径指引：场景/法域 + fact_set 或 fact_board（至少一，board 优先）→ RouteGuidance。
+
+    - 推荐只基于已确认事实（confirmed）；pending/to_verify 仅作待核实线索；
+    - 劳动争议等法定前置程序必须标注前置要求（仲裁前置），不得跳过直接建议诉讼；
+    - 时效/期限结论挂现行有效官源法条（Retriever 检索，白名单四法域），检索不到 →
+      LimitationPeriod.verified=False + 路径 needs_verify，不编造期限；
+    - 区分可自行协商调解与需执业资质的代理辩护；不预测胜诉/败诉。
+    后端无状态：事实板/事实集由前端持有、请求整体传入，案情不落服务端存储。
+    错误码：注入命中 400；未知场景/法域 404；fact 来源缺失 422（Pydantic 校验器）。
+    """
+    from app.services import proceeding_service
+    from app.services.proceeding_service import ProceedingService
+
+    injection = proceeding_service.scan_route_texts(req)
+    if injection:
+        raise HTTPException(status_code=400, detail=injection)
+    svc = ProceedingService(request.app.state.retriever)
+    try:
+        return svc.build(req)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 # ============ P1 ============

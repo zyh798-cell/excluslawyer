@@ -57,6 +57,73 @@ _DATE_PATTERNS: list[tuple[re.Pattern, str]] = [
 
 _SENT_SPLIT = re.compile(r"[。！？；\n]+")
 
+# ---- 当事人 / 证据材料 词表（只做词面抽取，不生成新内容）----
+_PARTY_RE = re.compile(
+    r"(用人单位|用工单位|用人单位|发包方|承包方|出租人|承租人|出卖人|买受人|"
+    r"劳动者|员工|职工|雇员|雇主|受害人|侵权人|"
+    r"原告|被告|申请人|被申请人|"
+    r"甲方|乙方|公司|单位|企业|工厂|店家|商家|平台|"
+    r"房东|租客|卖方|买方|医院|保险公司|学校|培训机构)"
+)
+
+_EVIDENCE_RE = re.compile(
+    r"(书面劳动合同|劳动合同|工伤认定书|事故认定书|解除通知书|辞退通知|"
+    r"鉴定意见|证人证言|工资流水|银行流水|转账记录|考勤记录|打卡记录|社保记录|"
+    r"医疗费票据|诊断证明|病历|报警记录|送达回执|验收单|交货单|送货单|"
+    r"借条|欠条|收据|发票|工资条|聊天记录|微信记录|工作证|工牌|"
+    r"录音|录像|视频|照片|书证|物证|票据|证人|合同|协议|短信)"
+)
+
+
+def _extract_unique(pattern: re.Pattern, text: str) -> list[str]:
+    """按出现顺序去重抽取词面命中项。"""
+    seen: list[str] = []
+    for m in pattern.finditer(text):
+        term = m.group(1)
+        if term not in seen:
+            seen.append(term)
+    return seen
+
+
+def _extract_disputed_focus(facts: list[Fact]) -> list[str]:
+    """争议焦点：取「主张」类事实（诉求/争点）原文，不改写、不脑补。"""
+    return [f.text for f in facts if f.fact_type == "claim"]
+
+
+def _derive_missing_items(fact_set: FactSet) -> list[str]:
+    """待核实事项（缺项）：事实不足处显式列出，绝不脑补补齐。"""
+    gaps: list[str] = []
+    if not fact_set.parties:
+        gaps.append("当事人信息未在案情中体现（需补充当事人身份/名称）")
+    if not fact_set.evidence_materials:
+        gaps.append("案情未提及证据材料（需补充证据清单及原件）")
+    if not fact_set.disputed_focus:
+        gaps.append("争议焦点/诉求不明确（需补充具体诉求）")
+    if not any(c.sort_key != "9999-99-99" for c in fact_set.timeline):
+        gaps.append("关键时间点（发生时间/主张时间）待核实")
+    if fact_set.counts.get("confirmed", 0) == 0:
+        gaps.append("缺乏已确认事实，全部结论均需先固定证据")
+    return gaps
+
+
+def enrich_fact_set(fact_set: FactSet) -> FactSet:
+    """补齐事实认定所需的抽取字段（当事人/争议焦点/证据材料/待核实事项）。
+
+    仅在字段为空时做词面抽取；不修改已有 facts / timeline / counts。
+    """
+    blob = " ".join(f.text for f in fact_set.facts) + " " + " ".join(
+        c.event_text for c in fact_set.timeline
+    )
+    if not fact_set.parties:
+        fact_set.parties = _extract_unique(_PARTY_RE, blob)
+    if not fact_set.evidence_materials:
+        fact_set.evidence_materials = _extract_unique(_EVIDENCE_RE, blob)
+    if not fact_set.disputed_focus:
+        fact_set.disputed_focus = _extract_disputed_focus(fact_set.facts)
+    if not fact_set.missing_items:
+        fact_set.missing_items = _derive_missing_items(fact_set)
+    return fact_set
+
 # 相对时间 → 排序键（粗粒度，仅用于时间线排序）
 _REL_SORT = {
     "rel:-2y": "0002-01-01",
@@ -137,4 +204,4 @@ def structure_facts(narrative: str) -> FactSet:
     for f in facts:
         counts[f.fact_type] += 1
 
-    return FactSet(facts=facts, timeline=timeline, counts=counts)
+    return enrich_fact_set(FactSet(facts=facts, timeline=timeline, counts=counts))

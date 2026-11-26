@@ -16,15 +16,26 @@ from app.core.llm import LLMConfig, generate
 from app.core.security import wrap_untrusted
 from app.models.schemas import (
     Citation,
+    DisputePath,
     FactSet,
+    JURISDICTION_LABELS,
+    JurisdictionGroup,
+    LegalOpinionDocument,
     NliResult,
+    OpinionActionSection,
+    OpinionCitationItem,
+    OpinionConclusion,
+    OpinionFactsSection,
+    OpinionLawSection,
+    OpinionLimitationSection,
     OpinionRequest,
     OpinionResponse,
+    OpinionRiskSection,
     OpinionSection,
 )
 from app.rag.retriever import Retriever
 from app.services.ask_service import nli_check
-from app.services.facts_service import structure_facts
+from app.services.facts_service import enrich_fact_set, structure_facts
 
 # ---- 主题识别（决定行动建议模板）----
 _TOPIC_PATTERNS: list[tuple[str, re.Pattern]] = [
@@ -174,26 +185,346 @@ def _adversarial_view(fact_set: FactSet, topic: str) -> str:
     return "对方律师视角可能的攻击点：\n" + "\n".join(f"{i+1}. {h}" for i, h in enumerate(holes))
 
 
+# =====================================================================
+# 五段式结构化文档构建（结论-引用逐条对应 + 引用完整性校验）
+# =====================================================================
+
+_INSUFFICIENT_TEXT = "证据不足/未检索到适用依据"
+
+
+def _citation_item(c: Citation) -> OpinionCitationItem:
+    """Citation → 引用列表条目（法条原文/法域/官源链接）。"""
+    return OpinionCitationItem(
+        citation_id=c.statute_id,
+        law_title=c.law_title,
+        article_no=c.article_no,
+        text=c.text,
+        jurisdiction=c.jurisdiction,  # type: ignore[arg-type]
+        language=c.language,
+        source_url=c.source_url,
+        effective_status=c.effective_status,
+    )
+
+
+def _build_facts_section(fact_set: FactSet) -> OpinionFactsSection:
+    """一、事实认定：已确认 / 假设或待核实 严格分字段，缺项进待核实事项。"""
+    confirmed = [f.text for f in fact_set.facts if f.fact_type == "confirmed"]
+    pending: list[str] = []
+    for f in fact_set.facts:
+        if f.fact_type == "to_verify":
+            pending.append(f"【待核实】{f.text}")
+        elif f.fact_type == "assumption":
+            pending.append(f"【假设】{f.text}")
+    to_verify = list(fact_set.missing_items) + [
+        f"【待核实】{f.text}" for f in fact_set.facts if f.fact_type == "to_verify"
+    ]
+    return OpinionFactsSection(
+        parties=list(fact_set.parties),
+        timeline=list(fact_set.timeline),
+        disputed_focus=list(fact_set.disputed_focus),
+        evidence_materials=list(fact_set.evidence_materials),
+        confirmed_facts=confirmed,
+        pending_facts=pending,
+        to_verify_items=to_verify,
+    )
+
+
+def _template_conclusions(citations: list[Citation]) -> list[OpinionConclusion]:
+    """模板/演示路径的结论：只挂引用 + 提示核对要件，不自动生成适用结论（防幻觉）。"""
+    if not citations:
+        return [OpinionConclusion(conclusion=_INSUFFICIENT_TEXT, insufficient=True)]
+    out: list[OpinionConclusion] = []
+    for c in citations:
+        out.append(
+            OpinionConclusion(
+                conclusion=(
+                    f"参照《{c.law_title} {c.article_no}》核对构成要件"
+                    f"（时效：{c.effective_status}）；演示模式不自动生成适用结论，防止幻觉。"
+                ),
+                citation_ids=[c.statute_id],
+            )
+        )
+    return out
+
+
+_CIT_TOKEN = re.compile(r"\[CIT-([^\]]+)\]")
+
+
+def _conclusions_from_text(law_text: str, citations: list[Citation]) -> list[OpinionConclusion]:
+    """LLM 路径：把法律适用段按行/句拆成结论，并逐条对应 [CIT-xxx]。
+
+    引用完整性校验：无任何引用的「确定性结论」一律降级为「证据不足」，
+    绝不允许无依据结论输出。
+    """
+    lines = [ln.strip(" ·•-—\t") for ln in law_text.splitlines() if ln.strip()]
+    out: list[OpinionConclusion] = []
+    for ln in lines:
+        if ln.startswith("【") and ln.endswith("】"):
+            continue  # 分组标题行，不作结论
+        ids = list(dict.fromkeys(_CIT_TOKEN.findall(ln)))
+        clean = _CIT_TOKEN.sub("", ln).strip()
+        if not clean:
+            continue
+        if ids:
+            out.append(OpinionConclusion(conclusion=clean, citation_ids=ids))
+        elif "证据不足" in clean or "未检索到" in clean:
+            out.append(OpinionConclusion(conclusion=clean, insufficient=True))
+        else:
+            # 无引用的确定性结论 → 强制降级（铁律：无引用不得输出确定性结论）
+            out.append(OpinionConclusion(conclusion=_INSUFFICIENT_TEXT, insufficient=True))
+    return out or [OpinionConclusion(conclusion=_INSUFFICIENT_TEXT, insufficient=True)]
+
+
+def _enforce_citation_integrity(
+    conclusions: list[OpinionConclusion], citations: list[Citation]
+) -> tuple[list[OpinionConclusion], list[str]]:
+    """引用完整性校验：结论必须有对应法条引用，无引用不得输出确定性结论。
+
+    返回 (校验后的结论, 证据不足说明列表)。已知引用 ID 不在检索结果中的引用也判无效。
+    """
+    known = {c.statute_id for c in citations}
+    fixed: list[OpinionConclusion] = []
+    notes: list[str] = []
+    for concl in conclusions:
+        valid_ids = [i for i in concl.citation_ids if i in known]
+        if concl.insufficient or not valid_ids:
+            fixed.append(
+                OpinionConclusion(
+                    conclusion=_INSUFFICIENT_TEXT,
+                    citation_ids=[],
+                    insufficient=True,
+                )
+            )
+            if not concl.insufficient:
+                notes.append(
+                    f"结论「{concl.conclusion[:24]}…」缺少可核验的法条引用，已降级为{_INSUFFICIENT_TEXT}"
+                )
+        else:
+            fixed.append(
+                OpinionConclusion(
+                    conclusion=concl.conclusion, citation_ids=valid_ids, insufficient=False
+                )
+            )
+    return fixed, notes
+
+
+def _build_law_section(
+    citations: list[Citation],
+    conclusions: list[OpinionConclusion],
+) -> OpinionLawSection:
+    """二、法律适用：按法域归类（中/日/韩/新），结论-引用逐条对应。"""
+    by_id = {c.statute_id: c for c in citations}
+    groups: dict[str, JurisdictionGroup] = {}
+    for c in citations:
+        key = c.jurisdiction
+        if key not in groups:
+            groups[key] = JurisdictionGroup(
+                jurisdiction=key,  # type: ignore[arg-type]
+                label=JURISDICTION_LABELS.get(key, key),
+            )
+        groups[key].citation_items.append(_citation_item(c))
+
+    for concl in conclusions:
+        target = None
+        for cid in concl.citation_ids:
+            if cid in by_id:
+                target = by_id[cid].jurisdiction
+                break
+        if target is None:
+            target = "OTHER"
+        if target not in groups:
+            groups[target] = JurisdictionGroup(
+                jurisdiction=target,  # type: ignore[arg-type]
+                label=JURISDICTION_LABELS.get(target, target),
+            )
+        groups[target].conclusions.append(concl)
+
+    order = ["CN", "JP", "KR", "SG", "OTHER"]
+    ordered = [groups[k] for k in order if k in groups]
+    insufficient_notes = [
+        f"{_INSUFFICIENT_TEXT}：本次检索未命中与案情直接对应的现行有效法条，不给出法律适用结论。"
+    ] if not citations else [c.conclusion for c in conclusions if c.insufficient]
+    return OpinionLawSection(
+        groups=ordered,
+        conclusions=conclusions,
+        insufficient_notes=insufficient_notes,
+    )
+
+
+def _build_risk_section(
+    risk_level: str, risk_reasons: list[str], fact_set: FactSet, citations: list[Citation]
+) -> OpinionRiskSection:
+    """三、风险等级：定级依据只引用已确认事实与检索依据，不做打包票结论。"""
+    label = {"high": "高", "medium": "中", "low": "低"}[risk_level]
+    return OpinionRiskSection(
+        level=risk_level,  # type: ignore[arg-type]
+        level_label=label,
+        reasons=list(risk_reasons),
+        basis_facts=[f.text for f in fact_set.facts if f.fact_type == "confirmed"],
+        basis_citations=[c.statute_id for c in citations],
+    )
+
+
+def _dispute_paths(topic: str) -> list[DisputePath]:
+    """协商/调解/仲裁/诉讼四条路径 + 时效提示（一般性提示，个案需律师确认）。"""
+    arbitration_note = (
+        "劳动争议仲裁前置，仲裁时效通常为 1 年（自知道或应当知道权利被侵害之日起算）。"
+        if topic == "劳动"
+        else "商事仲裁需有仲裁协议；仲裁时效参照诉讼时效 3 年（民法典第一百八十八条）。"
+    )
+    return [
+        DisputePath(
+            path="协商",
+            steps=["整理诉求与证据清单", "书面提出并保留送达凭证", "约定履行期限并书面确认"],
+            limitation_note="无强制时效限制，但注意诉讼/仲裁时效期间持续计算。",
+        ),
+        DisputePath(
+            path="调解",
+            steps=["向人民调解委员会/行业调解组织申请调解", "达成调解协议后可申请司法确认"],
+            limitation_note="调解不中断时效计算，必要时同时主张权利以保全时效。",
+        ),
+        DisputePath(
+            path="仲裁",
+            steps=(
+                ["先申请劳动仲裁（前置程序）", "提交仲裁申请书与证据副本", "对裁决不服的在法定期限内起诉"]
+                if topic == "劳动"
+                else ["核查是否存在有效仲裁协议", "向约定仲裁机构提交申请", "仲裁一裁终局（除法定情形）"]
+            ),
+            limitation_note=arbitration_note,
+        ),
+        DisputePath(
+            path="诉讼",
+            steps=["准备起诉状与证据目录", "向有管辖权法院立案", "按时参加庭审并举证质证"],
+            limitation_note="普通民事诉讼时效通常为 3 年（民法典第一百八十八条），最长 20 年。",
+        ),
+    ]
+
+
+def _build_action_section(topic: str, fact_set: FactSet, citations: list[Citation]) -> OpinionActionSection:
+    """四、行动建议：分步骤 + 四路径及时效 + 资质边界（不提供刑事辩护/诉讼代理）。"""
+    return OpinionActionSection(
+        steps=_action_items(topic, fact_set, citations),
+        paths=_dispute_paths(topic),
+        restriction=(
+            "本工具不提供刑事辩护策略、诉讼代理等需执业资质的服务；"
+            "重大事项请咨询对应法域持证律师。"
+        ),
+    )
+
+
+def _build_limitation_section(
+    fact_set: FactSet, citations: list[Citation], nli: NliResult
+) -> OpinionLimitationSection:
+    """五、限制提示：固定免责口径 + 假设 + 未核实事项 + 信息边界（常驻不可关闭）。"""
+    from app.models.schemas import OPINION_DISCLAIMER
+
+    assumptions = [
+        f"【假设】{f.text}" for f in fact_set.facts if f.fact_type == "assumption"
+    ]
+    to_verify = list(fact_set.missing_items) + [
+        f"【待核实】{f.text}" for f in fact_set.facts if f.fact_type == "to_verify"
+    ]
+    boundaries = [
+        "本意见书仅基于用户提供的案情描述与本工具法条库检索结果生成，未做外部事实调查。",
+        "法条检索仅覆盖四法域官源（中国 flk.npc.gov.cn / 日本 laws.e-gov.go.jp / "
+        "韩国 law.go.kr / 新加坡 sso.agc.gov.sg），不接入 Westlaw、LexisNexis、北大法宝、"
+        "威科先行等商业法律数据库。",
+        "法条时效状态以官方法规库最新版本为准；个案适用需结合证据与最新司法解释人工复核。",
+    ]
+    if nli.status == "degraded":
+        boundaries.append("结论与引用法条的蕴含关系校验未通过，已降级标注，请谨慎采信。")
+    elif nli.status == "unverified":
+        boundaries.append("未加载 NLI 校验模型，结论-依据一致性未经机器验证。")
+    return OpinionLimitationSection(
+        disclaimer=OPINION_DISCLAIMER,
+        assumptions=assumptions,
+        to_verify_items=to_verify,
+        info_boundaries=boundaries,
+    )
+
+
+def _build_document(
+    fact_set: FactSet,
+    citations: list[Citation],
+    conclusions: list[OpinionConclusion],
+    risk_level: str,
+    risk_reasons: list[str],
+    topic: str,
+    nli: NliResult,
+    generation_mode: str,
+    byok_configured: bool = False,
+) -> LegalOpinionDocument:
+    """组装五段式结构化文档（顺序固定，缺一不可）。"""
+    facts_sec = _build_facts_section(fact_set)
+    law_sec = _build_law_section(citations, conclusions)
+    risk_sec = _build_risk_section(risk_level, risk_reasons, fact_set, citations)
+    action_sec = _build_action_section(topic, fact_set, citations)
+    limit_sec = _build_limitation_section(fact_set, citations, nli)
+
+    to_verify = list(fact_set.missing_items) + [
+        f"【待核实】{f.text}" for f in fact_set.facts if f.fact_type == "to_verify"
+    ]
+    if generation_mode == "demo_template":
+        demo_note = (
+            "演示生成：未配置服务端 LLM"
+            + ("（BYOK 已配置，但 Key 只存浏览器，不经过后端）" if byok_configured else "（BYOK 亦未配置）")
+            + "，本意见书由规则模板组装，仅组织事实与法条原文，不自动生成适用结论。"
+        )
+    else:
+        demo_note = ""
+    return LegalOpinionDocument(
+        facts=facts_sec,
+        law=law_sec,
+        risk=risk_sec,
+        actions=action_sec,
+        limitations=limit_sec,
+        citation_items=[_citation_item(c) for c in citations],
+        to_verify_items=to_verify,
+        ai_generated=True,
+        generation_mode=generation_mode,  # type: ignore[arg-type]
+        demo_note=demo_note,
+    )
+
+
 class OpinionService:
     def __init__(self, retriever: Retriever):
         self.retriever = retriever
 
     def build(self, req: OpinionRequest) -> OpinionResponse:
-        # 1. 事实结构化
-        fact_set = structure_facts(req.narrative)
+        # 0. 事实来源：事实板（fact_board，含用户确认状态）> 事实集合（fact_set）> 会话案情（narrative）
+        narrative = (req.narrative or "").strip()
+        if req.fact_board is not None:
+            # 事实板投影：只有 confirmed 状态的事实进入已确认集合，
+            # pending/to_verify 显式标注、不作为法律适用与风险定级依据
+            from app.services.facts_board_service import project_to_fact_set
 
-        # 2. 检索法条
+            fact_set = enrich_fact_set(project_to_fact_set(req.fact_board))
+            query_text = narrative or " ".join(
+                [f.text for f in fact_set.facts] + fact_set.disputed_focus
+            )
+        elif req.fact_set is not None:
+            fact_set = enrich_fact_set(req.fact_set.model_copy(deep=True))
+            query_text = narrative or " ".join(
+                [f.text for f in fact_set.facts] + fact_set.disputed_focus
+            )
+        else:
+            fact_set = structure_facts(narrative)
+            query_text = narrative
+
+        # 1. 检索法条（复用 Retriever 质量闸门与时效降权）
         citations = self.retriever.retrieve(
-            req.narrative, top_k=req.top_k, jurisdiction=req.jurisdiction
+            query_text, top_k=req.top_k, jurisdiction=req.jurisdiction
         )
 
-        # 3. 风险评估（透明规则）
-        topic = _detect_topic(req.narrative)
+        # 2. 风险评估（透明规则）
+        topic = _detect_topic(query_text)
         risk_level, risk_reasons = assess_risk(fact_set, citations, topic)
 
-        # 4. 生成五段式：优先 LLM，失败/未配置 → template 组装
+        # 3. 生成五段式：优先 LLM，失败/未配置 → template 组装
         mode = "template"
+        generation_mode = "demo_template"
         sections = self._template_sections(req, fact_set, citations, risk_level, risk_reasons, topic)
+        conclusions = _template_conclusions(citations)
 
         cfg = LLMConfig.from_settings()
         if cfg.available:
@@ -203,6 +534,15 @@ class OpinionService:
             if llm_text:
                 sections = self._parse_llm_sections(llm_text, citations)
                 mode = "server"
+                generation_mode = "server_llm"
+                law_sec = next(
+                    (s for s in sections if "法律适用" in s.title),
+                    sections[1] if len(sections) > 1 else sections[0],
+                )
+                conclusions = _conclusions_from_text(law_sec.content, citations)
+
+        # 4. 引用完整性校验：结论必须挂引用，无引用不得输出确定性结论
+        conclusions, integrity_notes = _enforce_citation_integrity(conclusions, citations)
 
         # 5. NLI 校验（拿"法律适用"段做蕴含检查）
         law_section = next((s for s in sections if "法律适用" in s.title), sections[1] if len(sections) > 1 else sections[0])
@@ -217,6 +557,22 @@ class OpinionService:
                 )
             )
 
+        # 6. 组装五段式结构化文档（顺序固定：事实认定→法律适用→风险等级→行动建议→限制提示）
+        document = _build_document(
+            fact_set=fact_set,
+            citations=citations,
+            conclusions=conclusions,
+            risk_level=risk_level,
+            risk_reasons=risk_reasons,
+            topic=topic,
+            nli=nli,
+            generation_mode=generation_mode,
+            byok_configured=req.byok_configured,
+        )
+        if integrity_notes:
+            document.law.insufficient_notes.extend(integrity_notes)
+
+        to_verify_items = list(document.to_verify_items)
         return OpinionResponse(
             sections=sections,
             fact_set=fact_set,
@@ -225,6 +581,11 @@ class OpinionService:
             risk_reasons=risk_reasons,
             nli=nli,
             mode=mode,  # type: ignore[arg-type]
+            document=document,
+            to_verify_items=to_verify_items,
+            ai_generated=True,
+            generation_mode=generation_mode,  # type: ignore[arg-type]
+            demo_note=document.demo_note,
         )
 
     # ---------- template 组装（无 LLM 兜底）----------
@@ -290,8 +651,9 @@ class OpinionService:
         from app.core.prompts import build_context_block
 
         fact_lines = "\n".join(f"[{f.fact_type}] {f.text}" for f in fact_set.facts)
+        narrative_text = (req.narrative or "").strip() or "（未提供案情叙述，仅提供结构化事实集合）"
         return (
-            f"{wrap_untrusted(req.narrative, '案情叙述')}\n\n"
+            f"{wrap_untrusted(narrative_text, '案情叙述')}\n\n"
             f"{wrap_untrusted(fact_lines, '结构化事实')}\n\n"
             f"{wrap_untrusted(build_context_block(citations), '检索法条上下文')}\n\n"
             "请按五段式输出法律意见书，结论逐条挂 [CIT-xxx]。"
