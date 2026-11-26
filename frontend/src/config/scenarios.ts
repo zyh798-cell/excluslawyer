@@ -5,8 +5,11 @@
  * - 场景与问卷字段全部配置化，新增场景只需在此追加一条，无需改组件；
  * - 每个场景含：名称、一句话适用说明、2–4 个典型问题标签、关联法域标签、问卷字段；
  * - 图标名统一走 ScenarioIcon 的内联 SVG（不使用 emoji）；
- * - 本层只做前端采集骨架：摘要预填进现有提问框，后续复用既有 /api/ask 流程，不新增后端逻辑。
+ * - 本层保留前端逐字段采集骨架；末步整卷提交接通后端 /api/questionnaire
+ *   （字段级 422 校验 + 摘要聚合 + fact_board 投影），后端失败时降级本地摘要。
  */
+
+import type { StepAnswer } from "@/lib/api";
 
 export type JurisdictionCode = "CN" | "JP" | "KR" | "SG";
 
@@ -31,6 +34,9 @@ export type ScenarioIconName =
   | "message-circle";
 
 export type ScenarioFieldType = "text" | "textarea" | "number" | "select" | "date";
+
+/** 后端校验上限（前端本地预校验用，与后端字段 max_length 对齐；0=不限）。 */
+export const TEXT_MAX = 2000;
 
 export interface ScenarioFieldOption {
   value: string;
@@ -460,6 +466,73 @@ export const SCENARIOS: Scenario[] = [
 
 export function getScenario(id: ScenarioId): Scenario | undefined {
   return SCENARIOS.find((s) => s.id === id);
+}
+
+/**
+ * 前端平铺字段 → 后端步骤分组（step_id 与后端注册表 questionnaire_defs 对齐）。
+ * 每个场景的 field key 与后端 field_id 一致；此映射仅决定「哪些 key 属于哪一步」，
+ * 供 toBackendSteps 生成后端 StepAnswer[]（末步整卷提交 /api/questionnaire/submit）。
+ */
+export const SCENARIO_STEPS: Record<
+  ScenarioId,
+  { step_id: string; fieldKeys: string[] }[]
+> = {
+  rental: [
+    { step_id: "S1", fieldKeys: ["city", "rentalType"] },
+    { step_id: "S2", fieldKeys: ["dispute"] },
+    { step_id: "S3", fieldKeys: ["contract", "deposit"] },
+    { step_id: "S4", fieldKeys: ["evidence"] },
+  ],
+  employment: [
+    { step_id: "S1", fieldKeys: ["hireDate", "contractType"] },
+    { step_id: "S2", fieldKeys: ["dispute", "leaveReason"] },
+    { step_id: "S3", fieldKeys: ["claim", "settlement"] },
+  ],
+  consumer: [
+    { step_id: "S1", fieldKeys: ["item", "channel"] },
+    { step_id: "S2", fieldKeys: ["dispute", "amount"] },
+    { step_id: "S3", fieldKeys: ["complained", "claim"] },
+  ],
+  family: [
+    { step_id: "S1", fieldKeys: ["status"] },
+    { step_id: "S2", fieldKeys: ["dispute", "timeline"] },
+    { step_id: "S3", fieldKeys: ["property", "claim"] },
+  ],
+  accident: [
+    { step_id: "S1", fieldKeys: ["date", "type"] },
+    { step_id: "S2", fieldKeys: ["liability", "injury"] },
+    { step_id: "S3", fieldKeys: ["claim", "insurance"] },
+  ],
+  debt: [
+    { step_id: "S1", fieldKeys: ["relation", "amount"] },
+    { step_id: "S2", fieldKeys: ["evidence", "dueDate"] },
+    { step_id: "S3", fieldKeys: ["attitude", "claim"] },
+  ],
+  study: [
+    { step_id: "S1", fieldKeys: ["matter", "school"] },
+    { step_id: "S2", fieldKeys: ["status", "deadline"] },
+    { step_id: "S3", fieldKeys: ["detail"] },
+  ],
+  other: [{ step_id: "S1", fieldKeys: ["detail"] }],
+};
+
+/**
+ * 把前端平铺填写值映射为后端 StepAnswer[]（仅含非空值，空值由后端判为未提供）。
+ * 用于末步整卷提交与摘要生成（/api/questionnaire/submit · /api/questionnaire/summary）。
+ */
+export function toBackendSteps(
+  scenario: Scenario,
+  values: Record<string, string>
+): StepAnswer[] {
+  const steps = SCENARIO_STEPS[scenario.id] ?? [{ step_id: "S1", fieldKeys: [] }];
+  return steps.map((s) => {
+    const answers: Record<string, unknown> = {};
+    for (const key of s.fieldKeys) {
+      const v = (values[key] ?? "").trim();
+      if (v) answers[key] = v;
+    }
+    return { step_id: s.step_id, answers };
+  });
 }
 
 /**

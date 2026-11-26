@@ -17,9 +17,10 @@ import ByokSettings from "@/components/ByokSettings";
 import CaseView from "@/components/CaseView";
 import CitationPanel from "@/components/CitationPanel";
 import ContractView from "@/components/ContractView";
-import FactPanel from "@/components/FactPanel";
+import FactBoardPanel from "@/components/FactBoardPanel";
 import LegalDisclaimer from "@/components/LegalDisclaimer";
-import OpinionView from "@/components/OpinionView";
+import OpinionPanel from "@/components/OpinionPanel";
+import ProceedingRoutesPanel from "@/components/ProceedingRoutesPanel";
 import { PlainAnswerSection } from "@/components/PlainAnswerCard";
 import PlainToggle from "@/components/PlainToggle";
 import ProductBar from "@/components/ProductBar";
@@ -34,16 +35,22 @@ import {
   CaseSearchResponse,
   ConsultGraphResponse,
   ContractScanResponse,
+  FactBoard,
+  FactSet,
   OpinionResponse,
+  RouteGuidance,
   askByok,
   askServer,
+  buildFactBoard,
   consultGraph,
   generateOpinion,
+  getProceedingRoutes,
   scanContract,
   searchCases,
   sendFeedback,
+  transitionFact,
 } from "@/lib/api";
-import type { JurisdictionCode, Scenario } from "@/config/scenarios";
+import type { JurisdictionCode, Scenario, ScenarioId } from "@/config/scenarios";
 
 const JURISDICTIONS = [
   { code: "CN", label: "中国" },
@@ -75,6 +82,20 @@ export default function Home() {
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<AskResponse | null>(null);
   const [opinion, setOpinion] = useState<OpinionResponse | null>(null);
+  const [opinionLoading, setOpinionLoading] = useState(false);
+  const [opinionError, setOpinionError] = useState("");
+  // ---- 案件事实板（P2-13）：意见书生成后自动构建，确认/撤回流转 ----
+  const [factBoard, setFactBoard] = useState<FactBoard | null>(null);
+  const [boardLoading, setBoardLoading] = useState(false);
+  const [boardError, setBoardError] = useState("");
+  // 场景问卷服务端聚合摘要的事实板/事实集（末步整卷提交产出，意见书优先用）
+  const [summaryBoard, setSummaryBoard] = useState<FactBoard | null>(null);
+  const [summaryFactSet, setSummaryFactSet] = useState<FactSet | null>(null);
+  // 程序路径指引（P0）：场景 + 事实板/事实集 → 路径清单（推荐置顶 + 前置/时效/待核实）
+  const [activeScenario, setActiveScenario] = useState<ScenarioId>("other");
+  const [proceeding, setProceeding] = useState<RouteGuidance | null>(null);
+  const [proceedingLoading, setProceedingLoading] = useState(false);
+  const [proceedingError, setProceedingError] = useState("");
   const [graph, setGraph] = useState<ConsultGraphResponse | null>(null);
 
   // ---- 合同模式 ----
@@ -91,7 +112,84 @@ export default function Home() {
     setError("");
     setResult(null);
     setOpinion(null);
+    setOpinionError("");
     setGraph(null);
+    setFactBoard(null);
+    setBoardError("");
+    setSummaryBoard(null);
+    setSummaryFactSet(null);
+    setProceeding(null);
+    setProceedingError("");
+  }
+
+  /** 程序路径指引：场景 + 事实板/事实集（board 优先，含确认状态）→ 路径清单。 */
+  async function fetchProceeding(opts?: {
+    scenarioId?: ScenarioId;
+    factBoard?: FactBoard | null;
+    factSet?: FactSet | null;
+  }) {
+    const sid = opts?.scenarioId ?? activeScenario;
+    const fb = opts?.factBoard !== undefined ? opts.factBoard : factBoard ?? summaryBoard;
+    const fs = opts?.factSet !== undefined ? opts.factSet : summaryFactSet;
+    // 422 要求 fact_set/fact_board 至少一个；都没有则清空不请求（避免 422 报错态）
+    if (!fb && !fs) {
+      setProceeding(null);
+      return;
+    }
+    setProceedingLoading(true);
+    setProceedingError("");
+    try {
+      setProceeding(
+        await getProceedingRoutes({
+          scenarioId: sid,
+          jurisdiction,
+          factBoard: fb ?? null,
+          factSet: fs ?? null,
+          byokConfigured: Boolean(byok.apiKey),
+        })
+      );
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "程序路径指引生成失败";
+      setProceedingError(msg);
+      showToast(msg, "error");
+    } finally {
+      setProceedingLoading(false);
+    }
+  }
+
+  /** 案件事实板：意见书 fact_set → 四分区事实板（规则抽取接口，无 LLM）。 */
+  async function fetchBoard(fs: FactSet) {
+    setBoardLoading(true);
+    setBoardError("");
+    try {
+      setFactBoard(await buildFactBoard(null, fs, jurisdiction));
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "事实板构建失败";
+      setBoardError(msg);
+      showToast(msg, "error");
+    } finally {
+      setBoardLoading(false);
+    }
+  }
+
+  /** 事实状态流转（确认/撤回）：后端校验 + 留痕，前端持有最新板。 */
+  async function onFactTransition(
+    targetId: string,
+    action: "confirm" | "retract",
+    basis: string
+  ) {
+    if (!factBoard) return;
+    try {
+      const resp = await transitionFact(factBoard, targetId, action, basis);
+      setFactBoard(resp.board);
+      showToast(action === "confirm" ? "事实已确认并留痕" : "已撤回确认（留痕）", "ok");
+      // 事实状态变化 → 重新生成程序路径指引（推荐只基于已确认事实，需随确认态联动）
+      void fetchProceeding({ factBoard: resp.board, factSet: summaryFactSet });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "状态流转失败";
+      showToast(msg, "error");
+      throw e;
+    }
   }
 
   async function onAsk() {
@@ -145,17 +243,37 @@ export default function Home() {
   }
 
   async function onOpinion() {
-    if (!question.trim() || loading) return;
-    setLoading(true);
+    if (!question.trim() || opinionLoading) return;
+    setOpinionLoading(true);
+    setOpinionError("");
     resetResults();
     try {
-      setOpinion(await generateOpinion(question, jurisdiction, adversarial));
+      const resp = await generateOpinion(
+        question,
+        jurisdiction,
+        adversarial,
+        5,
+        // 意见书 fact_set 兜底：问卷聚合摘要（当事人陈述，未确认）
+        summaryFactSet,
+        Boolean(byok.apiKey),
+        // fact_board 优先级：用户确认过的事实板 > 问卷原始聚合板
+        factBoard ?? summaryBoard
+      );
+      setOpinion(resp);
+      // 自动构建案件事实板（意见书 fact_set → 四分区板）
+      if (resp.fact_set) void fetchBoard(resp.fact_set);
+      // 生成程序路径指引（事实板优先，含确认状态；推荐只基于已确认事实）
+      void fetchProceeding({
+        scenarioId: activeScenario,
+        factBoard: factBoard ?? summaryBoard,
+        factSet: resp.fact_set ?? summaryFactSet,
+      });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "请求失败，请检查后端是否已启动";
-      setError(msg);
+      setOpinionError(msg);
       showToast(msg, "error");
     } finally {
-      setLoading(false);
+      setOpinionLoading(false);
     }
   }
 
@@ -232,11 +350,23 @@ export default function Home() {
           {/* ===== 法律咨询模式 ===== */}
           {mode === "consult" && (
             <>
-              {/* 场景化入口：选场景 → 问卷 → 结构化摘要预填提问框 */}
+              {/* 场景化入口：选场景 → 问卷 → 结构化摘要预填提问框（+ 服务端聚合摘要入事实板/意见书链路） */}
               <ScenarioEntry
                 jurisdiction={jurisdiction}
                 onJurisdictionChange={(j) => setJurisdiction(j)}
-                onSummary={(summary) => setQuestion(summary)}
+                onSummary={(summary, scenario, caseSummary) => {
+                  setQuestion(summary);
+                  // 记住所选场景（供程序路径指引接口 scenario_id 使用）
+                  setActiveScenario(scenario.id);
+                  // 服务端聚合摘要的 fact_set / fact_board 进入意见书与事实板链路（未确认事实保持 pending）
+                  if (caseSummary) {
+                    setSummaryFactSet(caseSummary.fact_set);
+                    setSummaryBoard(caseSummary.fact_board);
+                  } else {
+                    setSummaryFactSet(null);
+                    setSummaryBoard(null);
+                  }
+                }}
               />
 
               <section className="card p-5">
@@ -293,11 +423,11 @@ export default function Home() {
                 <button
                   className="btn btn-ghost"
                   onClick={onOpinion}
-                  disabled={loading || !question.trim()}
+                  disabled={opinionLoading || !question.trim()}
                   title="事实结构化 + 检索 + 五段式意见书"
                   aria-label="生成法律意见书"
                 >
-                  {loading ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <FileText size={16} aria-hidden />}
+                  {opinionLoading ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <FileText size={16} aria-hidden />}
                   生成法律意见书
                 </button>
                 <button
@@ -312,13 +442,49 @@ export default function Home() {
               </div>
             </section>
 
-            {loading && <SkeletonCard lines={4} />}
+            {loading && !opinionLoading && <SkeletonCard lines={4} />}
 
-            {opinion && (
-              <>
-                <OpinionView opinion={opinion} />
-                <FactPanel factSet={opinion.fact_set} />
-              </>
+            {/* 法律意见书：加载中 / 空态 / 报错 / 五段分栏结果 */}
+            {mode === "consult" && (
+              <OpinionPanel
+                opinion={opinion}
+                loading={opinionLoading}
+                error={opinionError}
+                hasInput={Boolean(question.trim())}
+                onGenerate={onOpinion}
+              />
+            )}
+
+            {/* 案件事实板：加载中 / 空态 / 报错重试 / 四分区结果（确认/撤回流转） */}
+            {mode === "consult" && (
+              <FactBoardPanel
+                board={factBoard}
+                loading={opinionLoading || boardLoading}
+                error={boardError}
+                hasInput={Boolean(question.trim())}
+                onGenerate={onOpinion}
+                onRetry={() => {
+                  if (opinion?.fact_set) void fetchBoard(opinion.fact_set);
+                }}
+                onTransition={onFactTransition}
+              />
+            )}
+
+            {/* 程序路径指引：推荐路径排序 + 前置程序/时效提示/材料/权衡 + 不可行与待核实区分 + 官源法条溯源 */}
+            {mode === "consult" && (
+              <ProceedingRoutesPanel
+                guidance={proceeding}
+                loading={proceedingLoading}
+                error={proceedingError}
+                hasInput={Boolean(question.trim())}
+                onRetry={() =>
+                  void fetchProceeding({
+                    scenarioId: activeScenario,
+                    factBoard: factBoard ?? summaryBoard,
+                    factSet: opinion?.fact_set ?? summaryFactSet,
+                  })
+                }
+              />
             )}
 
             {/* 状态机结果：trace + 中断裁决 */}
@@ -562,7 +728,19 @@ export default function Home() {
       {/* 右：BYOK 设置 + 溯源面板 */}
       <div className="flex flex-col gap-5">
         <ByokSettings onChange={setByok} />
-        {mode === "consult" && <CitationPanel citations={opinion?.citations ?? result?.citations ?? graph?.citations ?? []} />}
+        {mode === "consult" && (
+          <CitationPanel
+            citations={
+              proceeding?.citations?.length
+                ? [...(opinion?.citations ?? []), ...proceeding.citations].reduce(
+                    (acc, c, i, arr) =>
+                      i === arr.findIndex((x) => x.statute_id === c.statute_id) ? [...acc, c] : acc,
+                    [] as typeof proceeding.citations
+                  )
+                : opinion?.citations ?? result?.citations ?? graph?.citations ?? []
+            }
+          />
+        )}
         {mode === "contract" && contractResult && (
           <CitationPanel citations={contractResult.citations} />
         )}

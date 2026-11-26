@@ -1,7 +1,7 @@
 /**
  * localStorage 键迁移工具。
  *
- * 背景：产品品牌在 v0.1.0 发布前由「LexSentinel」统一更名为「EXCLUSLAYWER」，
+ * 背景：产品品牌在 v0.1.0 发布前由「LexSentinel」统一更名为「EXCLUSLAWYER」，
  * localStorage 键前缀随之由 lexsentinel.* 改为 excluslawyer.*。
  *
  * 策略：读取时若新键不存在但旧键存在，则把旧值写入新键并清理旧键。

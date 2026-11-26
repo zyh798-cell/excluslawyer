@@ -144,7 +144,7 @@ describe("场景入口渲染与交互（Home）", () => {
 
   it("底部保留全局免责声明", () => {
     render(<Home />);
-    expect(screen.getAllByText(/本工具仅为法律信息推演参考/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/本工具仅为法律信息研究与推演工具/).length).toBeGreaterThan(0);
   });
 
   it("点击场景 → 出现分步问卷，必填未填时下一步禁用", () => {

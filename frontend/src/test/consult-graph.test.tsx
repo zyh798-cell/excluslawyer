@@ -82,7 +82,7 @@ describe("主页 trace 可视化 + 仲裁裁决联动", () => {
     // 裁决 UI 消失
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     // 法律输出区预埋全局免责声明（可能多处，至少一处）
-    expect(screen.getAllByText(/本工具仅为法律信息推演参考/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/本工具仅为法律信息研究与推演工具/).length).toBeGreaterThan(0);
     // 恢复请求确实带了 resume_decision 与 thread_id
     const calls = (globalThis.fetch as ReturnType<typeof mockFetch>).mock.calls;
     const last = JSON.parse(String(calls[calls.length - 1][1]!.body));

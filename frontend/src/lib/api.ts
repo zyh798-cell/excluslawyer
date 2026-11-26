@@ -66,6 +66,11 @@ export interface FactSet {
   facts: Fact[];
   timeline: TimelineCard[];
   counts: Record<string, number>;
+  /** 五段式意见书「事实认定」抽取项（规则抽取，缺项不脑补） */
+  parties?: string[];
+  disputed_focus?: string[];
+  evidence_materials?: string[];
+  missing_items?: string[];
 }
 
 // ============ P0-3 法律意见书 ============
@@ -74,6 +79,97 @@ export interface OpinionSection {
   title: string;
   content: string;
   citation_ids: string[];
+}
+
+/** 引用列表条目：法条原文 + 法域 + 官源出处链接 */
+export interface OpinionCitationItem {
+  citation_id: string;
+  law_title: string;
+  article_no: string;
+  text: string;
+  jurisdiction: string;
+  language: string;
+  source_url: string;
+  effective_status: EffectiveStatus;
+}
+
+/** 法律适用段的一条结论：必须挂引用；无引用不得输出确定性结论 */
+export interface OpinionConclusion {
+  conclusion: string;
+  citation_ids: string[];
+  insufficient: boolean;
+}
+
+/** 按法域归类的法律适用分组 */
+export interface JurisdictionGroup {
+  jurisdiction: string;
+  label: string;
+  conclusions: OpinionConclusion[];
+  citation_items: OpinionCitationItem[];
+}
+
+/** 一、事实认定：已确认 / 假设或待核实 严格分字段 */
+export interface OpinionFactsSection {
+  parties: string[];
+  timeline: TimelineCard[];
+  disputed_focus: string[];
+  evidence_materials: string[];
+  confirmed_facts: string[];
+  pending_facts: string[];
+  to_verify_items: string[];
+}
+
+/** 二、法律适用 */
+export interface OpinionLawSection {
+  groups: JurisdictionGroup[];
+  conclusions: OpinionConclusion[];
+  insufficient_notes: string[];
+}
+
+/** 三、风险等级 */
+export interface OpinionRiskSection {
+  level: "low" | "medium" | "high";
+  level_label: string;
+  reasons: string[];
+  basis_facts: string[];
+  basis_citations: string[];
+}
+
+/** 一条争议解决路径 + 时效提示 */
+export interface DisputePath {
+  path: "协商" | "调解" | "仲裁" | "诉讼";
+  steps: string[];
+  limitation_note: string;
+}
+
+/** 四、行动建议 */
+export interface OpinionActionSection {
+  steps: string[];
+  paths: DisputePath[];
+  restriction: string;
+}
+
+/** 五、限制提示（常驻不可关闭） */
+export interface OpinionLimitationSection {
+  disclaimer: string;
+  assumptions: string[];
+  to_verify_items: string[];
+  info_boundaries: string[];
+}
+
+/** 五段式法律意见书结构化文档（顺序固定，缺一不可） */
+export interface LegalOpinionDocument {
+  facts: OpinionFactsSection;
+  law: OpinionLawSection;
+  risk: OpinionRiskSection;
+  actions: OpinionActionSection;
+  limitations: OpinionLimitationSection;
+  citation_items: OpinionCitationItem[];
+  to_verify_items: string[];
+  disclaimer: string;
+  ai_generated: boolean;
+  generation_mode: "server_llm" | "demo_template";
+  demo_note: string;
 }
 
 export interface OpinionResponse {
@@ -85,6 +181,12 @@ export interface OpinionResponse {
   nli: NliResult;
   mode: "server" | "template";
   disclaimers: string[];
+  /** 五段结构化文档（前端五段分栏渲染用） */
+  document?: LegalOpinionDocument | null;
+  to_verify_items?: string[];
+  ai_generated?: boolean;
+  generation_mode?: "server_llm" | "demo_template";
+  demo_note?: string;
 }
 
 export interface ByokConfig {
@@ -245,16 +347,388 @@ export function structureFacts(narrative: string): Promise<FactSet> {
 }
 
 export function generateOpinion(
-  narrative: string,
+  narrative: string | null,
   jurisdiction: string,
   adversarial = false,
-  topK = 5
+  topK = 5,
+  factSet?: FactSet | null,
+  byokConfigured = false,
+  factBoard?: FactBoard | null
 ): Promise<OpinionResponse> {
   return post<OpinionResponse>("/api/opinion", {
-    narrative,
+    narrative: narrative && narrative.trim() ? narrative : null,
+    fact_set: factSet ?? null,
+    fact_board: factBoard ?? null,
     jurisdiction,
     adversarial,
     top_k: topK,
+    byok_configured: byokConfigured,
+  });
+}
+
+// ============ P2-13 案件事实板（四分区 + 状态流转） ============
+
+/** 事实状态：pending（待确认/假设）/ confirmed（已确认）/ to_verify（待核实） */
+export type FactStatus = "pending" | "confirmed" | "to_verify";
+
+/** 当事人节点：姓名/称谓 + 角色（按法域词表适配）+ 关系 + 关联标注 */
+export interface PartyNode {
+  party_id: string;
+  name: string;
+  role: string;
+  relation: string;
+  source_text: string;
+}
+
+/** 时间线事件节点：时间（或时间不明标注）+ 事实描述 + 来源 + 状态 */
+export interface FactBoardEvent {
+  event_id: string;
+  date_label: string;
+  sort_key: string;
+  time_known: boolean;
+  event_text: string;
+  source: "陈述" | "证据" | "待核实";
+  status: FactStatus;
+  fact_type: FactType;
+}
+
+/** 争议焦点：原文归纳 + 关联事实节点与证据 */
+export interface FocusNode {
+  focus_id: string;
+  focus: string;
+  related_event_ids: string[];
+  related_evidence_ids: string[];
+}
+
+/** 证据矩阵条目：材料名称/类型、证明的事实、证明方向、状态、备注 */
+export interface EvidenceEntry {
+  evidence_id: string;
+  name: string;
+  evidence_type: string;
+  proves_event_ids: string[];
+  direction: "支持己方" | "不利于己方" | "中性" | "待判断";
+  status: "已提交" | "待补充" | "待核实";
+  notes: string;
+}
+
+/** 状态变更操作记录：谁确认、何时、基于哪条陈述或证据 */
+export interface FactStatusLog {
+  ts: string;
+  actor: string;
+  action: "confirm" | "retract";
+  target_id: string;
+  target_text: string;
+  basis: string;
+  note: string;
+}
+
+/** 案件事实板：四分区结构化事实（与意见书事实分层口径一致） */
+export interface FactBoard {
+  jurisdiction: string;
+  parties: PartyNode[];
+  timeline: FactBoardEvent[];
+  disputed_focus: FocusNode[];
+  evidence_matrix: EvidenceEntry[];
+  to_verify_items: string[];
+  counts: Record<string, number>;
+  logs: FactStatusLog[];
+  ai_extracted: boolean;
+  demo_note: string;
+  disclaimer: string;
+}
+
+export interface FactTransitionResponse {
+  board: FactBoard;
+  log: FactStatusLog;
+}
+
+/** 案情/事实集合 → 四分区事实板（规则抽取，无 LLM，demo_note 标注） */
+export function buildFactBoard(
+  narrative: string | null,
+  factSet: FactSet | null,
+  jurisdiction: string
+): Promise<FactBoard> {
+  return post<FactBoard>("/api/facts/board", {
+    narrative: narrative && narrative.trim() ? narrative : null,
+    fact_set: factSet ?? null,
+    jurisdiction,
+  });
+}
+
+/** 单条事实状态流转：confirm（必填依据留痕）/ retract（撤回回 pending） */
+export function transitionFact(
+  board: FactBoard,
+  targetId: string,
+  action: "confirm" | "retract",
+  basis = "",
+  actor = "user"
+): Promise<FactTransitionResponse> {
+  return post<FactTransitionResponse>("/api/facts/transition", {
+    board,
+    target_id: targetId,
+    action,
+    basis,
+    actor,
+  });
+}
+
+/** 证据关联更新：证据 ↔ 事实节点 / 争议焦点绑定（可选状态/方向/备注） */
+export function linkEvidence(
+  board: FactBoard,
+  evidenceId: string,
+  payload: {
+    proves_event_ids?: string[];
+    focus_ids?: string[];
+    status?: "已提交" | "待补充" | "待核实";
+    direction?: "支持己方" | "不利于己方" | "中性" | "待判断";
+    notes?: string;
+  }
+): Promise<FactBoard> {
+  return post<FactBoard>("/api/facts/evidence-link", {
+    board,
+    evidence_id: evidenceId,
+    ...payload,
+  });
+}
+
+// ============ P2-13b 场景问卷后端（定义 / 提交校验 / 摘要聚合） ============
+
+/** 问卷题型（与后端 QuestionFieldType 对齐） */
+export type QuestionFieldType =
+  | "single_choice"
+  | "multi_choice"
+  | "short_text"
+  | "long_text"
+  | "date"
+  | "party_info";
+
+export interface QuestionnaireOption {
+  value: string;
+  label: string;
+}
+
+export interface QuestionnaireField {
+  field_id: string;
+  label: string;
+  type: QuestionFieldType;
+  required: boolean;
+  options: QuestionnaireOption[];
+  placeholder: string;
+  hint: string;
+  max_length: number;
+}
+
+export interface QuestionnaireStep {
+  step_id: string;
+  title: string;
+  description: string;
+  fields: QuestionnaireField[];
+}
+
+/** 问卷定义（按 场景×法域 返回；SG 走普通法 overlay，base_of 标注） */
+export interface QuestionnaireDefinition {
+  scenario_id: string;
+  jurisdiction: string;
+  base_of: string;
+  steps: QuestionnaireStep[];
+  ask_prompt: string;
+}
+
+/** 当事人信息条目（party_info 题型作答结构） */
+export interface PartyInfoEntry {
+  name: string;
+  role?: string;
+  note?: string;
+}
+
+/** 某一步的作答（步骤 id + 各字段作答值） */
+export interface StepAnswer {
+  step_id: string;
+  answers: Record<string, unknown>;
+}
+
+/** 422 字段级错误：指明哪一步哪一项 */
+export interface QuestionnaireIssue {
+  step_id: string;
+  field_id: string;
+  code:
+    | "required"
+    | "invalid_option"
+    | "text_too_long"
+    | "date_invalid"
+    | "party_incomplete"
+    | "unknown_step";
+  message: string;
+}
+
+/** 案情摘要聚合：narrative + fact_set + fact_board 投影 + 待核实项 */
+export interface CaseSummary {
+  scenario_id: string;
+  jurisdiction: string;
+  narrative: string;
+  fact_set: FactSet;
+  fact_board: FactBoard;
+  to_verify_items: string[];
+  missing_items: string[];
+  ai_extracted: boolean;
+  demo_note: string;
+  disclaimer: string;
+}
+
+export interface QuestionnaireSubmitResponse {
+  valid: boolean;
+  completed_steps: string[];
+  total_steps: number;
+  next_step_id: string;
+  issues: QuestionnaireIssue[];
+  summary: CaseSummary | null;
+}
+
+export interface QuestionnaireSubmitParams {
+  scenarioId: string;
+  jurisdiction: string;
+  steps: StepAnswer[];
+  submitAll: boolean;
+  sessionId?: string;
+}
+
+/** 拉取问卷定义（按 场景×法域）。未知场景/未开放法域 → 网络错误（404）。 */
+export function getQuestionnaireDefinition(
+  scenarioId: string,
+  jurisdiction: string
+): Promise<QuestionnaireDefinition> {
+  return post<QuestionnaireDefinition>(`/api/questionnaire/definition?scenario_id=${encodeURIComponent(scenarioId)}&jurisdiction=${encodeURIComponent(jurisdiction)}`, {});
+}
+
+/** 案情摘要生成（独立入口）：基于已答输出 narrative / fact_set / 待核实项。 */
+export function generateCaseSummary(
+  scenarioId: string,
+  jurisdiction: string,
+  steps: StepAnswer[],
+  sessionId = ""
+): Promise<CaseSummary> {
+  return post<CaseSummary>("/api/questionnaire/summary", {
+    scenario_id: scenarioId,
+    jurisdiction,
+    session_id: sessionId,
+    steps,
+  });
+}
+
+/**
+ * 回答提交（单步或整卷）：校验通过返回 200；校验失败返回 422 body（字段级 issues）。
+ *
+ * 注意：422 在此**不抛错**——返回 `{ ok:false, issues }`，由调用方把错误定位到
+ * 对应步骤提示（任务要求「校验失败在对应步骤提示」）；真正的网络/注入错误才抛。
+ */
+export async function submitScenarioAnswers(
+  params: QuestionnaireSubmitParams
+): Promise<
+  | { ok: true; data: QuestionnaireSubmitResponse }
+  | { ok: false; issues: QuestionnaireIssue[]; error?: string }
+> {
+  const payload = JSON.stringify({
+    scenario_id: params.scenarioId,
+    jurisdiction: params.jurisdiction,
+    session_id: params.sessionId ?? "",
+    steps: params.steps,
+    submit_all: params.submitAll,
+  });
+  assertNoSecretsToBackend(payload, "/api/questionnaire/submit");
+  let resp: Response;
+  try {
+    resp = await fetch(`${API_BASE}/api/questionnaire/submit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: payload,
+    });
+  } catch (e) {
+    throw new Error(redactSecrets(e instanceof Error ? e.message : "网络错误"));
+  }
+  if (resp.status === 422) {
+    const detail = await resp.json().catch(() => ({ detail: {} }));
+    const issues = detail?.detail?.issues ?? detail?.detail?.detail?.issues ?? [];
+    return { ok: false, issues };
+  }
+  if (!resp.ok) {
+    const detail = await resp.json().catch(() => ({ detail: "" }));
+    throw new Error(
+      redactSecrets(
+        typeof detail?.detail === "string"
+          ? detail.detail
+          : detail?.detail?.detail ?? `请求失败 ${resp.status}`
+      )
+    );
+  }
+  const data = await resp.json();
+  return { ok: true, data: data as QuestionnaireSubmitResponse };
+}
+
+// ============ P0 程序路径指引（协商/调解/商事仲裁/劳动仲裁/诉讼） ============
+// 与后端 app/models/schemas.py「程序路径指引」模块对齐：
+// 路径推荐只基于已确认事实；时效/期限必挂官源现行有效法条（挂不上 → verified=false，不编造）。
+
+export type ProceedingRouteType = "协商" | "调解" | "商事仲裁" | "劳动仲裁" | "诉讼" | "其他";
+export type ProceedingRouteStatus = "available" | "not_recommended" | "needs_verify";
+
+/** 时效与期限条目：挂官源法条 → verified=true；未入库/检索不到 → verified=false（待核实） */
+export interface LimitationPeriod {
+  period_type: string;
+  duration: string;
+  statute_ref: string;
+  /** 挂官源法条的 Citation.statute_id；未挂上（needs_verify）为 null */
+  citation_id: string | null;
+  verified: boolean;
+}
+
+/** 一条程序路径：前置/适用条件/时效/材料/权衡 + 可行性状态 */
+export interface ProceedingRoute {
+  route_id: string;
+  type: ProceedingRouteType;
+  name: string;
+  prerequisites: string[];
+  conditions: string[];
+  limitation_periods: LimitationPeriod[];
+  materials: string[];
+  tradeoffs: string[];
+  status: ProceedingRouteStatus;
+  citation_ids: string[];
+  note: string;
+}
+
+/** 程序路径指引输出：路径清单 + 推荐排序 + 缺失前置 + 待核实项 + 官源法条引用 */
+export interface RouteGuidance {
+  scenario_id: string;
+  jurisdiction: string;
+  routes: ProceedingRoute[];
+  /** 推荐路径 route_id，按推荐优先级排序（仅基于已确认事实） */
+  recommended: string[];
+  recommendation_reasons: Record<string, string>;
+  blocked_prerequisites: string[];
+  to_verify_items: string[];
+  citations: Citation[];
+  ai_extracted: boolean;
+  demo_note: string;
+  disclaimer: string;
+}
+
+/**
+ * 拉取程序路径指引：场景/法域 + fact_set 或 fact_board（board 优先，含确认状态）。
+ * 后端 422（fact 来源缺失）/400（注入）/404（未知场景法域）均抛出，由调用方三态处理。
+ */
+export function getProceedingRoutes(params: {
+  scenarioId: string;
+  jurisdiction: string;
+  factSet?: FactSet | null;
+  factBoard?: FactBoard | null;
+  byokConfigured?: boolean;
+}): Promise<RouteGuidance> {
+  return post<RouteGuidance>("/api/proceeding/routes", {
+    scenario_id: params.scenarioId,
+    jurisdiction: params.jurisdiction,
+    fact_set: params.factSet ?? null,
+    fact_board: params.factBoard ?? null,
+    byok_configured: params.byokConfigured ?? false,
   });
 }
 

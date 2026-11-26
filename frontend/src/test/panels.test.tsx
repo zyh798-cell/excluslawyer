@@ -4,7 +4,6 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import FactPanel from "@/components/FactPanel";
 import OpinionView from "@/components/OpinionView";
 import CitationPanel from "@/components/CitationPanel";
-import { LEGAL_DISCLAIMER } from "@/lib/disclaimer";
 import { CITATION, FACT_SET, OPINION } from "./fixtures";
 
 describe("FactPanel 事实校验面板", () => {
@@ -26,8 +25,8 @@ describe("OpinionView 观点展示", () => {
     expect(screen.getByText("一、事实认定")).toBeInTheDocument();
     expect(screen.getByText("二、法律适用")).toBeInTheDocument();
     expect(screen.getByText(/风险：中/)).toBeInTheDocument();
-    // 全局免责声明（⚠️ 前缀导致文本拆节点，用正则）
-    expect(screen.getByText(/本工具仅为法律信息推演参考/)).toBeInTheDocument();
+    // 全局免责声明（⚠️ 前缀导致文本拆节点，用正则）——全站统一口径
+    expect(screen.getByText(/本工具仅为法律信息研究与推演工具/)).toBeInTheDocument();
     // 语义令牌（主题变量映射类），不再是硬编码 slate/ink
     expect(container.querySelector(".text-fg")).not.toBeNull();
     expect(container.querySelector(".text-fg-muted")).not.toBeNull();
@@ -45,8 +44,8 @@ describe("CitationPanel 引用展示", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText(/当事人一方不履行合同义务/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /官方法规源/ })).toHaveAttribute("href", "https://flk.npc.gov.cn/");
-    // 全局免责声明
-    expect(screen.getByText(/本工具仅为法律信息推演参考/)).toBeInTheDocument();
+    // 全局免责声明（全站统一口径）
+    expect(screen.getByText(/本工具仅为法律信息研究与推演工具/)).toBeInTheDocument();
   });
 
   it("无引用时提示证据不足铁律", () => {

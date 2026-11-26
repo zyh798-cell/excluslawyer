@@ -1,28 +1,49 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Loader2, Sparkles } from "lucide-react";
 import ScenarioIcon from "@/components/ScenarioIcon";
-import { buildScenarioSummary, type Scenario } from "@/config/scenarios";
+import LegalDisclaimer from "@/components/LegalDisclaimer";
+import {
+  buildScenarioSummary,
+  SCENARIO_STEPS,
+  toBackendSteps,
+  type Scenario,
+} from "@/config/scenarios";
+import type { CaseSummary, QuestionnaireIssue, StepAnswer } from "@/lib/api";
 
 /**
  * 场景分步问卷：把生活场景的零散信息收集成结构化案情摘要。
  *
  * - 一次一个问题，底部「上一步 / 下一步」推进，右上角进度与步数提示；
  * - 必填项未填时下一步禁用并给出原因（不静默跳过）；
- * - 最后一步生成结构化摘要，回传给调用方预填提问框 —— 用户仍可自由修改后再发送。
+ * - 最后一步生成结构化摘要，回传给调用方预填提问框 —— 用户仍可自由修改后再发送；
+ * - 接通后端 /api/questionnaire：提供 onSubmitAll 时末步整卷提交，服务端字段级
+ *   校验失败（422）定位到出错步骤提示；成功用服务端聚合摘要预填，网络错误降级本地摘要；
+ * - 底部免责常驻（全站固定口径，不可关闭）。
  */
 export default function ScenarioQuestionnaire({
   scenario,
   onBack,
   onComplete,
+  onSubmitAll,
 }: {
   scenario: Scenario;
   onBack: () => void;
-  onComplete: (summary: string) => void;
+  /** 末步完成：传本地/服务端摘要 narrative；caseSummary 为服务端聚合摘要（未接通时为 null）。 */
+  onComplete: (summary: string, caseSummary?: CaseSummary | null) => void;
+  /** 可选：末步整卷提交后端校验+摘要。提供时走服务端；否则用本地摘要（现状）。 */
+  onSubmitAll?: (
+    steps: StepAnswer[]
+  ) => Promise<
+    | { ok: true; summary: CaseSummary }
+    | { ok: false; issues: QuestionnaireIssue[] }
+  >;
 }) {
   const [step, setStep] = useState(0);
   const [values, setValues] = useState<Record<string, string>>({});
+  const [serverIssues, setServerIssues] = useState<QuestionnaireIssue[]>([]);
+  const [submitting, setSubmitting] = useState(false);
 
   const fields = scenario.fields;
   const field = fields[step];
@@ -30,22 +51,83 @@ export default function ScenarioQuestionnaire({
   const current = values[field.key] ?? "";
   const missingRequired = Boolean(field.required) && current.trim().length === 0;
 
+  /** 前端字段 key → 后端 step_id 的权威分组（与后端注册表对齐；未知场景兜底单步）。 */
+  const stepGroups = useMemo(
+    () =>
+      SCENARIO_STEPS[scenario.id] ??
+      [{ step_id: "S1", fieldKeys: scenario.fields.map((f) => f.key) }],
+    [scenario.id, scenario.fields]
+  );
+  const currentStepId = stepGroups[step]?.step_id ?? "";
+
+  /** 当前步骤 + 当前字段命中的服务端 422 错误（step_id + field_id 定位）。 */
+  const stepIssues = useMemo(
+    () =>
+      serverIssues.filter((i) => i.step_id === currentStepId && i.field_id === field.key),
+    [serverIssues, currentStepId, field.key]
+  );
+
   const progress = useMemo(
     () => Math.round(((step + 1) / fields.length) * 100),
     [step, fields.length]
   );
 
+  function stepIndexForField(stepId: string, fieldId: string): number {
+    // 命中后端 422 的分组 → 定位到该分组「首个字段」在平铺 fields 中的下标（setStep 期望字段下标）
+    const group = stepGroups.find(
+      (s) => s.step_id === stepId && s.fieldKeys.includes(fieldId)
+    );
+    if (!group) return -1;
+    const anchor = group.fieldKeys[0];
+    return fields.findIndex((f) => f.key === anchor);
+  }
+
   function setValue(v: string) {
     setValues((prev) => ({ ...prev, [field.key]: v }));
+    // 用户在出错字段上再次作答 → 清除该字段本步骤残留的服务端错误提示
+    setServerIssues((prev) =>
+      prev.filter((i) => !(i.field_id === field.key && i.step_id === currentStepId))
+    );
   }
 
   function goNext() {
     if (missingRequired) return;
     if (isLast) {
-      onComplete(buildScenarioSummary(scenario, values));
+      void complete();
       return;
     }
     setStep((s) => Math.min(s + 1, fields.length - 1));
+  }
+
+  async function complete() {
+    const steps = toBackendSteps(scenario, values);
+    if (onSubmitAll) {
+      setSubmitting(true);
+      setServerIssues([]);
+      try {
+        const res = await onSubmitAll(steps);
+        if (res.ok) {
+          // 成功：用服务端聚合摘要预填（narrative 来自后端，与事实板/意见书口径一致）
+          onComplete(res.summary.narrative, res.summary);
+          return;
+        }
+        // 422 字段级错误：定位到出错步骤提示，回退到该步骤（不静默跳过）
+        setServerIssues(res.issues);
+        const first = res.issues[0];
+        if (first) {
+          const idx = stepIndexForField(first.step_id, first.field_id);
+          if (idx >= 0) setStep(idx);
+        }
+      } catch {
+        // 网络/注入等非校验错误 → 降级本地摘要（不回归既有链路）
+        onComplete(buildScenarioSummary(scenario, values), null);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+    // 未接通后端：本地摘要（现状行为，保住既有测试）
+    onComplete(buildScenarioSummary(scenario, values), null);
   }
 
   function goBack() {
@@ -61,6 +143,7 @@ export default function ScenarioQuestionnaire({
       className="card p-5"
       aria-label={`${scenario.name} 情况问卷`}
       data-testid="scenario-questionnaire"
+      aria-busy={submitting || undefined}
     >
       <header className="flex flex-wrap items-center gap-2">
         <span className="neu-inset flex h-9 w-9 items-center justify-center rounded-xl text-accent-soft">
@@ -96,6 +179,22 @@ export default function ScenarioQuestionnaire({
           style={{ width: `${progress}%` }}
         />
       </div>
+
+      {/* 服务端字段级校验错误（422 定位到本步骤本字段） */}
+      {stepIssues.length > 0 && (
+        <div
+          className="mt-4 rounded-lg border border-danger/40 bg-danger/10 p-3 text-xs text-danger"
+          role="alert"
+          data-testid="questionnaire-step-issues"
+        >
+          <p className="font-medium">本步存在未通过校验的项：</p>
+          <ul className="mt-1 list-disc pl-4">
+            {stepIssues.map((i) => (
+              <li key={`${i.step_id}-${i.field_id}-${i.code}`}>{i.message}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* 当前问题 */}
       <div className="mt-5">
@@ -164,12 +263,16 @@ export default function ScenarioQuestionnaire({
           type="button"
           className="btn btn-primary ml-auto min-h-[44px]"
           onClick={goNext}
-          disabled={missingRequired}
+          disabled={missingRequired || submitting}
           aria-label={isLast ? "生成案情摘要" : "下一步"}
         >
-          {isLast ? <Sparkles size={15} aria-hidden /> : null}
-          {isLast ? "生成案情摘要" : "下一步"}
-          {isLast ? null : <ArrowRight size={15} aria-hidden />}
+          {submitting ? (
+            <Loader2 size={15} className="animate-spin" aria-hidden />
+          ) : isLast ? (
+            <Sparkles size={15} aria-hidden />
+          ) : null}
+          {submitting ? "整理中…" : isLast ? "生成案情摘要" : "下一步"}
+          {isLast && !submitting ? <ArrowRight size={15} aria-hidden /> : null}
         </button>
       </div>
 
@@ -191,6 +294,9 @@ export default function ScenarioQuestionnaire({
           )}
         </ul>
       </div>
+
+      {/* 免责常驻（全站固定口径，不可关闭） */}
+      <LegalDisclaimer className="mt-4" />
     </section>
   );
 }

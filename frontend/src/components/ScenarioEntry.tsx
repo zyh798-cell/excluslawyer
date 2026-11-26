@@ -7,12 +7,18 @@ import ScenarioQuestionnaire from "@/components/ScenarioQuestionnaire";
 import { Skeleton } from "@/components/Skeleton";
 import { showToast } from "@/components/Toast";
 import type { JurisdictionCode, Scenario } from "@/config/scenarios";
-
+import {
+  submitScenarioAnswers,
+  type CaseSummary,
+  type QuestionnaireIssue,
+  type StepAnswer,
+} from "@/lib/api";
 /**
  * 场景化入口（普通人友好层 P0）。
  *
- * 流程：场景卡片 → 分步问卷 → 生成结构化案情摘要 → 回传给提问框（用户可再编辑）。
- * 说明：本层纯前端采集，不新增后端问卷逻辑；最终仍复用既有 /api/ask 流程。
+ * 流程：场景卡片 → 分步问卷 → 末步整卷提交后端 /api/questionnaire/submit（字段级
+ * 校验 + 摘要聚合 + fact_board 投影）→ 服务端摘要预填提问框（用户可再编辑）。
+ * 提交失败（422）回退到出错步骤做字段级提示；网络错误降级本地摘要（不回归既有链路）。
  */
 export default function ScenarioEntry({
   jurisdiction,
@@ -21,7 +27,12 @@ export default function ScenarioEntry({
 }: {
   jurisdiction: JurisdictionCode;
   onJurisdictionChange: (j: JurisdictionCode) => void;
-  onSummary: (summary: string, scenario: Scenario) => void;
+  /** 问卷完成：narrative 预填提问框；caseSummary 为服务端聚合摘要（可投事实板/意见书）。 */
+  onSummary: (
+    summary: string,
+    scenario: Scenario,
+    caseSummary?: CaseSummary | null
+  ) => void;
 }) {
   const [active, setActive] = useState<Scenario | null>(null);
   const [done, setDone] = useState<{ scenario: Scenario; summary: string } | null>(null);
@@ -36,15 +47,39 @@ export default function ScenarioEntry({
     }
   }
 
-  async function complete(summary: string) {
+  /** 末步整卷提交：后端字段级校验 + 摘要聚合（422 返回 issues 不抛错）。 */
+  async function handleSubmitAll(
+    steps: StepAnswer[]
+  ): Promise<
+    | { ok: true; summary: CaseSummary }
+    | { ok: false; issues: QuestionnaireIssue[] }
+  > {
+    if (!active) throw new Error("未选择场景");
+    const res = await submitScenarioAnswers({
+      scenarioId: active.id,
+      jurisdiction,
+      steps,
+      submitAll: true,
+      sessionId: active.id,
+    });
+    if (res.ok) {
+      if (res.data.summary) return { ok: true, summary: res.data.summary };
+      // 校验通过但整卷未提交摘要（submit_all=false 语义），无字段错误
+      return { ok: false, issues: [] };
+    }
+    // 422：后端返回字段级 issues（不抛错），定位到出错步骤提示
+    return { ok: false, issues: res.issues ?? [] };
+  }
+
+  async function complete(summary: string, caseSummary?: CaseSummary | null) {
     if (!active) return;
     setGenerating(true);
-    // 摘要生成是同步的；用一次微任务让「整理中」骨架可见，避免预填跳变突兀
+    // 摘要生成后微任务让「整理中」骨架可见，避免预填跳变突兀
     await Promise.resolve();
     setGenerating(false);
     setDone({ scenario: active, summary });
     setActive(null);
-    onSummary(summary, active);
+    onSummary(summary, active, caseSummary ?? null);
     showToast("案情摘要已填入提问框，可修改后再发送", "ok");
   }
 
@@ -69,6 +104,7 @@ export default function ScenarioEntry({
           scenario={active}
           onBack={() => setActive(null)}
           onComplete={complete}
+          onSubmitAll={handleSubmitAll}
         />
       )}
 
@@ -102,3 +138,4 @@ export default function ScenarioEntry({
     </div>
   );
 }
+

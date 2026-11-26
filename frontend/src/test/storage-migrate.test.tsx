@@ -1,7 +1,7 @@
 /**
  * 品牌更名后的 localStorage 键迁移单测。
  *
- * 背景：产品品牌由「LexSentinel」更名为「EXCLUSLAYWER」，localStorage 键前缀
+ * 背景：产品品牌由「LexSentinel」更名为「EXCLUSLAWYER」，localStorage 键前缀
  * 随之由 lexsentinel.* 改为 excluslawyer.*。本文件锁定「旧键读时迁移」行为：
  * 改名之前用户保存的 BYOK API Key、主题与通俗模式偏好都不得丢失。
  */
