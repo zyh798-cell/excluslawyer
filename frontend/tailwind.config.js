@@ -41,6 +41,19 @@ module.exports = {
           kr: "rgb(var(--c-jur-kr) / <alpha-value>)",
           sg: "rgb(var(--c-jur-sg) / <alpha-value>)",
         },
+        /* ── 设计契约颜色（--dt-* 命名空间，与 --c-* 并行；唯一合法来源）──
+           契约值见 docs/design-tokens.md；亮/暗色由 globals.css 的 --dt-* 变量承载。
+           这些是「新键」，不覆盖上方 surface/fg/accent/... 既有键，现有组件渲染零变化。 */
+        "dt-paper": "var(--dt-color-paper)",
+        "dt-paper-raised": "var(--dt-color-paper-raised)",
+        "dt-ink": "var(--dt-color-ink)",
+        "dt-ink-muted": "var(--dt-color-ink-muted)",
+        "dt-accent": "var(--dt-color-accent)",
+        "dt-interactive": "var(--dt-color-interactive)",
+        "dt-rule": "var(--dt-color-rule)",
+        "dt-danger": "var(--dt-color-danger)",
+        "dt-warn": "var(--dt-color-warn)",
+        "dt-success": "var(--dt-color-success)",
       },
       fontFamily: {
         sans: [
@@ -52,6 +65,40 @@ module.exports = {
           "Microsoft YaHei",
           "sans-serif",
         ],
+        /* 契约三族（新增键，引用 globals.css 的 --dt-font-*；不覆盖既有 sans） */
+        "dt-serif": "var(--dt-font-serif)",
+        "dt-sans": "var(--dt-font-sans)",
+        "dt-mono": "var(--dt-font-mono)",
+      },
+      /* 契约字阶六档（每档 size + line-height + weight + letter-spacing） */
+      fontSize: {
+        "contract-display": ["2.25rem", { lineHeight: "2.75rem", fontWeight: "700", letterSpacing: "-0.02em" }],
+        "contract-h1": ["1.75rem", { lineHeight: "2.25rem", fontWeight: "700", letterSpacing: "-0.01em" }],
+        "contract-h2": ["1.25rem", { lineHeight: "1.75rem", fontWeight: "600", letterSpacing: "0" }],
+        "contract-body": ["1rem", { lineHeight: "1.625", fontWeight: "400", letterSpacing: "0" }],
+        "contract-caption": ["0.75rem", { lineHeight: "1.125rem", fontWeight: "500", letterSpacing: "0.02em" }],
+        "contract-mono-quote": ["0.875rem", { lineHeight: "1.5", fontWeight: "400", letterSpacing: "0" }],
+      },
+      /* 契约圆角三档（仅 4/8/16；明令禁止 24px 及以上） */
+      borderRadius: {
+        "contract-xs": "0.25rem", /* 4px */
+        "contract-md": "0.5rem",  /* 8px */
+        "contract-lg": "1rem",    /* 16px */
+      },
+      /* 契约间距：8px 基准，仅 4/8/12/16/24/32/48/64（px）→ Tailwind 单位 1/2/3/4/6/8/12/16 */
+      spacing: {
+        "c-4": "4px",
+        "c-8": "8px",
+        "c-12": "12px",
+        "c-16": "16px",
+        "c-24": "24px",
+        "c-32": "32px",
+        "c-48": "48px",
+        "c-64": "64px",
+      },
+      /* 契约阴影：仅一档极轻（禁止多层大阴影）；边框契约 = 1px hairline（--dt-border-hairline） */
+      boxShadow: {
+        "contract-hairline": "var(--dt-shadow-hairline)",
       },
     },
   },

@@ -335,3 +335,58 @@ body {
     transform: none;
   }
 }
+
+/* ==========================================================================
+   设计契约 token（--dt-* 命名空间，与既有 --c-* 并行，互不覆盖）
+   - 契约文档：docs/design-tokens.md（颜色/字体/字阶/间距/圆角/边框/阴影）
+   - 本块**仅新增契约定义，不改任何既有渲染**：组件当前仍走 --c-*，
+     页面布局与组件代码零改动；--dt-* 是后续页面重构的迁移目标。
+   - 字体三族 / 字阶六档为 CSS 变量；颜色契约值同步映射进 Tailwind theme.extend
+     （dt-* 前缀，见 tailwind.config.js），组件里禁止再出现硬编码 hex。
+   ========================================================================== */
+
+:root {
+  /* 颜色契约（唯一合法来源；组件不得再写死 hex）
+     四态语义分离（用途边界见 docs/design-tokens.md）：
+     accent=陈述性强调（条文号/法域/指标）· warn=风险提示 ·
+     danger=阻断/错误 · success=通过/确认 */
+  --dt-color-paper: #f2eee6;            /* 页面底 · 暖纸 */
+  --dt-color-paper-raised: #fbf9f3;     /* 卡片面 · 纸底之上略亮一档 */
+  --dt-color-ink: #0e1420;             /* 正文 · 墨色（不用纯黑） */
+  --dt-color-ink-muted: #4a5568;       /* 次要信息 */
+  --dt-color-accent: #c8861a;          /* 陈述性强调 · 条文号 / 法域标记 / 关键指标 */
+  --dt-color-interactive: #5ea9c9;     /* 链接 / 主按钮 / 可点击态 */
+  --dt-color-rule: #d8d2c4;           /* 纸上细线 · 比正文淡得多（1px） */
+  --dt-color-danger: #a33a2b;         /* 阻断 / 错误 */
+  --dt-color-warn: #d97706;           /* 风险提示（与 accent 语义分离，不再同源） */
+  --dt-color-success: #3f7d58;       /* 通过 / 确认 */
+
+  /* 字体三族（系统栈 fallback；不得混用。已知限制见 docs/design-tokens.md） */
+  --dt-font-serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC",
+    "SimSun", Georgia, serif;
+  --dt-font-sans: "Inter", "PingFang SC", "Microsoft YaHei", system-ui,
+    -apple-system, "Segoe UI", sans-serif;
+  --dt-font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", Consolas,
+    ui-monospace, monospace;
+
+  /* 阴影：仅一档极轻（禁止多层大阴影） */
+  --dt-shadow-hairline: 0 1px 2px rgba(14, 20, 32, 0.06);
+
+  /* 边框：仅 1px hairline 一种 */
+  --dt-border-hairline: 1px;
+}
+
+html.dark {
+  /* 暗色派生（纸→墨底、正文→暖白；accent/interactive/状态色 提亮一档，
+     保证对暗底 #14110c 的对比度仍可读。契约以亮色为准，暗色为自动派生值。） */
+  --dt-color-paper: #14110c;
+  --dt-color-paper-raised: #1e1a12;
+  --dt-color-ink: #ece4d4;
+  --dt-color-ink-muted: #a99f8c;
+  --dt-color-accent: #e0a93a;
+  --dt-color-interactive: #7fc2de;
+  --dt-color-rule: #2c2820;
+  --dt-color-danger: #e8937f;         /* 阻断 / 错误（暗色提亮） */
+  --dt-color-warn: #f0a545;          /* 风险提示（暗色提亮） */
+  --dt-color-success: #6fbf9a;       /* 通过 / 确认（暗色提亮） */
+}
