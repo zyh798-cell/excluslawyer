@@ -350,16 +350,19 @@ body {
      四态语义分离（用途边界见 docs/design-tokens.md）：
      accent=陈述性强调（条文号/法域/指标）· warn=风险提示 ·
      danger=阻断/错误 · success=通过/确认 */
-  --dt-color-paper: #f2eee6;            /* 页面底 · 暖纸 */
-  --dt-color-paper-raised: #fbf9f3;     /* 卡片面 · 纸底之上略亮一档 */
-  --dt-color-ink: #0e1420;             /* 正文 · 墨色（不用纯黑） */
-  --dt-color-ink-muted: #4a5568;       /* 次要信息 */
-  --dt-color-accent: #c8861a;          /* 陈述性强调 · 条文号 / 法域标记 / 关键指标 */
-  --dt-color-interactive: #5ea9c9;     /* 链接 / 主按钮 / 可点击态 */
-  --dt-color-rule: #d8d2c4;           /* 纸上细线 · 比正文淡得多（1px） */
-  --dt-color-danger: #a33a2b;         /* 阻断 / 错误 */
-  --dt-color-warn: #d97706;           /* 风险提示（与 accent 语义分离，不再同源） */
-  --dt-color-success: #3f7d58;       /* 通过 / 确认 */
+  /* 颜色一律用 **RGB 三元组**（与 --c-* 同构），供 tailwind.config.js 的
+     rgb(var(--dt-color-*) / <alpha-value>) 承载透明度修饰符；hex 无法承载 /NN。
+     选型教训见 docs/design-tokens.md。 */
+  --dt-color-paper: 242 238 230;        /* 页面底 · 暖纸 #f2eee6 */
+  --dt-color-paper-raised: 251 249 243; /* 卡片面 · 纸底之上略亮一档 #fbf9f3 */
+  --dt-color-ink: 14 20 32;             /* 正文 · 墨色（不用纯黑）#0e1420 */
+  --dt-color-ink-muted: 74 85 104;      /* 次要信息 #4a5568 */
+  --dt-color-accent: 200 134 26;        /* 陈述性强调 · 条文号 / 法域标记 / 关键指标 #c8861a */
+  --dt-color-interactive: 94 169 201;   /* 链接 / 主按钮 / 可点击态 #5ea9c9 */
+  --dt-color-rule: 216 210 196;         /* 纸上细线 · 比正文淡得多（1px）#d8d2c4 */
+  --dt-color-danger: 163 58 43;         /* 阻断 / 错误 #a33a2b */
+  --dt-color-warn: 217 119 6;           /* 风险提示（与 accent 语义分离，不再同源）#d97706 */
+  --dt-color-success: 63 125 88;        /* 通过 / 确认 #3f7d58 */
 
   /* 字体三族（系统栈 fallback；不得混用。已知限制见 docs/design-tokens.md） */
   --dt-font-serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC",
@@ -379,14 +382,15 @@ body {
 html.dark {
   /* 暗色派生（纸→墨底、正文→暖白；accent/interactive/状态色 提亮一档，
      保证对暗底 #14110c 的对比度仍可读。契约以亮色为准，暗色为自动派生值。） */
-  --dt-color-paper: #14110c;
-  --dt-color-paper-raised: #1e1a12;
-  --dt-color-ink: #ece4d4;
-  --dt-color-ink-muted: #a99f8c;
-  --dt-color-accent: #e0a93a;
-  --dt-color-interactive: #7fc2de;
-  --dt-color-rule: #2c2820;
-  --dt-color-danger: #e8937f;         /* 阻断 / 错误（暗色提亮） */
-  --dt-color-warn: #f0a545;          /* 风险提示（暗色提亮） */
-  --dt-color-success: #6fbf9a;       /* 通过 / 确认（暗色提亮） */
+  /* 暗色派生同样为 RGB 三元组（值不变，仅去 # 改空格分隔） */
+  --dt-color-paper: 20 17 12;           /* #14110c */
+  --dt-color-paper-raised: 30 26 18;     /* #1e1a12 */
+  --dt-color-ink: 236 228 212;          /* #ece4d4 */
+  --dt-color-ink-muted: 169 159 140;    /* #a99f8c */
+  --dt-color-accent: 224 169 58;        /* #e0a93a */
+  --dt-color-interactive: 127 194 222;  /* #7fc2de */
+  --dt-color-rule: 44 40 32;            /* #2c2820 */
+  --dt-color-danger: 232 147 127;       /* 阻断 / 错误（暗色提亮）#e8937f */
+  --dt-color-warn: 240 165 69;          /* 风险提示（暗色提亮）#f0a545 */
+  --dt-color-success: 111 191 154;      /* 通过 / 确认（暗色提亮）#6fbf9a */
 }

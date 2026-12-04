@@ -44,16 +44,18 @@ module.exports = {
         /* ── 设计契约颜色（--dt-* 命名空间，与 --c-* 并行；唯一合法来源）──
            契约值见 docs/design-tokens.md；亮/暗色由 globals.css 的 --dt-* 变量承载。
            这些是「新键」，不覆盖上方 surface/fg/accent/... 既有键，现有组件渲染零变化。 */
-        "dt-paper": "var(--dt-color-paper)",
-        "dt-paper-raised": "var(--dt-color-paper-raised)",
-        "dt-ink": "var(--dt-color-ink)",
-        "dt-ink-muted": "var(--dt-color-ink-muted)",
-        "dt-accent": "var(--dt-color-accent)",
-        "dt-interactive": "var(--dt-color-interactive)",
-        "dt-rule": "var(--dt-color-rule)",
-        "dt-danger": "var(--dt-color-danger)",
-        "dt-warn": "var(--dt-color-warn)",
-        "dt-success": "var(--dt-color-success)",
+        /* RGB 三元组 + <alpha-value>：与 --c-* 同构，支持 /NN 透明度修饰符。
+           --dt-color-* 在 globals.css 中为「空格分隔的三元组」，hex 无法承载 alpha。 */
+        "dt-paper": "rgb(var(--dt-color-paper) / <alpha-value>)",
+        "dt-paper-raised": "rgb(var(--dt-color-paper-raised) / <alpha-value>)",
+        "dt-ink": "rgb(var(--dt-color-ink) / <alpha-value>)",
+        "dt-ink-muted": "rgb(var(--dt-color-ink-muted) / <alpha-value>)",
+        "dt-accent": "rgb(var(--dt-color-accent) / <alpha-value>)",
+        "dt-interactive": "rgb(var(--dt-color-interactive) / <alpha-value>)",
+        "dt-rule": "rgb(var(--dt-color-rule) / <alpha-value>)",
+        "dt-danger": "rgb(var(--dt-color-danger) / <alpha-value>)",
+        "dt-warn": "rgb(var(--dt-color-warn) / <alpha-value>)",
+        "dt-success": "rgb(var(--dt-color-success) / <alpha-value>)",
       },
       fontFamily: {
         sans: [
