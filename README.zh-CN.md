@@ -174,7 +174,7 @@ flowchart TB
 | 图谱与图标 | AntV G6 5.1 · lucide-react 0.408 | 知识图谱画布；内联 SVG，不用 emoji |
 | API | FastAPI ≥ 0.110 · Pydantic ≥ 2.6 · pydantic-settings ≥ 2.2 · uvicorn ≥ 0.29 | REST 加 SSE 流式 |
 | 编排 | LangGraph ≥ 0.2 · langgraph-checkpoint-sqlite ≥ 2.0 | 两台状态机，支持中断与恢复 |
-| 检索 | FlagEmbedding（BGE-M3、bge-reranker-v2-m3）· pymilvus ≥ 2.4 · NumPy 兜底 | 两条嵌入路径——离线哈希或 BGE-M3；模型源不可达时重排自动退回向量相似度排序 |
+| 检索 | sentence-transformers（BGE-M3、bge-reranker-v2-m3）· pymilvus ≥ 3.0 · NumPy 兜底 | 两条嵌入路径——离线哈希或 BGE-M3；模型源不可达时重排自动退回向量相似度排序 |
 | 文档 | pypdf ≥ 4.0 · reportlab ≥ 4.0 | 合同扫描、法条 PDF 清洗、庭审记录导出 |
 | 基础设施 | Docker Compose · Redis 7 · Milvus 2.4.4（etcd + MinIO）· Neo4j 5.20 · Celery worker | 最小与完整两档 profile |
 | 测试 | pytest 9.2.0 · vitest 2.1.9 · Lighthouse 12.8 · Playwright（Chromium） | 后端 228 例、前端 107 例，含可访问性与性能闸门 |

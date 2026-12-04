@@ -174,7 +174,7 @@ flowchart TB
 | グラフとアイコン | AntV G6 5.1 · lucide-react 0.408 | ナレッジグラフのキャンバス。インライン SVG、絵文字なし |
 | API | FastAPI ≥ 0.110 · Pydantic ≥ 2.6 · pydantic-settings ≥ 2.2 · uvicorn ≥ 0.29 | REST と SSE ストリーミング |
 | オーケストレーション | LangGraph ≥ 0.2 · langgraph-checkpoint-sqlite ≥ 2.0 | 2 台のステートマシン、中断と再開に対応 |
-| 検索 | FlagEmbedding（BGE-M3、bge-reranker-v2-m3）· pymilvus ≥ 2.4 · NumPy フォールバック | 埋込は 2 経路——オフラインのハッシングか BGE-M3。モデルホスト到達不能時は再順位付けがベクトル類似度へ降格 |
+| 検索 | sentence-transformers（BGE-M3、bge-reranker-v2-m3）· pymilvus ≥ 3.0 · NumPy フォールバック | 埋込は 2 経路——オフラインのハッシングか BGE-M3。モデルホスト到達不能時は再順位付けがベクトル類似度へ降格 |
 | 文書 | pypdf ≥ 4.0 · reportlab ≥ 4.0 | 契約スキャン、法条 PDF 整形、法廷記録書き出し |
 | インフラ | Docker Compose · Redis 7 · Milvus 2.4.4（etcd + MinIO）· Neo4j 5.20 · Celery worker | 最小構成と完全構成の 2 種 |
 | テスト | pytest 9.2.0 · vitest 2.1.9 · Lighthouse 12.8 · Playwright（Chromium） | バックエンド 228 ケース、フロントエンド 107 ケース、アクセシビリティと性能のゲート |

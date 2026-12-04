@@ -174,7 +174,7 @@ flowchart TB
 | 그래프와 아이콘 | AntV G6 5.1 · lucide-react 0.408 | 지식 그래프 캔버스, 인라인 SVG, 이모지 미사용 |
 | API | FastAPI ≥ 0.110 · Pydantic ≥ 2.6 · pydantic-settings ≥ 2.2 · uvicorn ≥ 0.29 | REST와 SSE 스트리밍 |
 | 오케스트레이션 | LangGraph ≥ 0.2 · langgraph-checkpoint-sqlite ≥ 2.0 | 두 개의 상태 기계, interrupt / resume 지원 |
-| 검색 | FlagEmbedding(BGE-M3, bge-reranker-v2-m3) · pymilvus ≥ 2.4 · NumPy 폴백 | 두 개의 임베드 경로 — 오프라인 해시 또는 BGE-M3. 모델 호스트 접근 불가 시 재순위화를 벡터 유사도로 자동 격하 |
+| 검색 | sentence-transformers(BGE-M3, bge-reranker-v2-m3) · pymilvus ≥ 3.0 · NumPy 폴백 | 두 개의 임베드 경로 — 오프라인 해시 또는 BGE-M3. 모델 호스트 접근 불가 시 재순위화를 벡터 유사도로 자동 격하 |
 | 문서 | pypdf ≥ 4.0 · reportlab ≥ 4.0 | 계약 스캔, 법조문 PDF 정제, 법정 기록 내보내기 |
 | 인프라 | Docker Compose · Redis 7 · Milvus 2.4.4(etcd + MinIO) · Neo4j 5.20 · Celery worker | minimal / full 두 프로파일 |
 | 테스트 | pytest 9.2.0 · vitest 2.1.9 · Lighthouse 12.8 · Playwright(Chromium) | 백엔드 228케이스, 프론트엔드 107케이스, 접근성과 성능 게이트 |

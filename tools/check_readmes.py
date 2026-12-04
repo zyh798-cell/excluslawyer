@@ -106,10 +106,10 @@ def check_corruption(text, name):
                              "prefers", "reduce", "SQLite", "Milvus", "Lite", "Standalone", "NumPy",
                              "Neo4j", "Redis", "MinIO", "Celery", "Docker", "Compose", "Playwright",
                              "Chromium", "Lighthouse", "pytest", "vitest", "reportlab", "pypdf",
-                             "pymilvus", "FlagEmbedding", "Tailwind", "TypeScript", "React",
+                             "pymilvus", "Tailwind", "TypeScript", "React",
                              "FastAPI", "Pydantic", "LangGraph", "AntV", "lucide", "Next", "Node",
                              "Python", "REST", "SSE", "NLI", "OCR", "PDF", "API", "NPM", "MD", "BYOK",
-                             "BYOK", "API", "SSE", "REST", "PDF", "MD", "BGE", "M3", "reranker", "FlagEmbedding", "pymilvus", "numpy", "reportlab", "pypdf", "LangGraph", "checkpoint", "sqlite", "Lighthouse", "Playwright", "Chromium", "Tailwind", "TypeScript", "React", "FastAPI", "Pydantic", "Neo4j", "Redis", "MinIO", "Celery", "Docker", "Compose", "Next", "Node", "Python", "NLI", "OCR", "BYOK", "RAG", "UI", "GitHub", "LLM", "NP"):
+                             "BYOK", "API", "SSE", "REST", "PDF", "MD", "BGE", "M3", "reranker", "pymilvus", "numpy", "reportlab", "pypdf", "LangGraph", "checkpoint", "sqlite", "Lighthouse", "Playwright", "Chromium", "Tailwind", "TypeScript", "React", "FastAPI", "Pydantic", "Neo4j", "Redis", "MinIO", "Celery", "Docker", "Compose", "Next", "Node", "Python", "NLI", "OCR", "BYOK", "RAG", "UI", "GitHub", "LLM", "NP"):
                 continue
             issues.append(f"{name}:{i} mixed-script {m.group()!r} :: {ctx}")
     return issues

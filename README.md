@@ -174,7 +174,7 @@ flowchart TB
 | Graph and icons | AntV G6 5.1 · lucide-react 0.408 | Knowledge-graph canvas; inline SVG, no emoji |
 | API | FastAPI ≥ 0.110 · Pydantic ≥ 2.6 · pydantic-settings ≥ 2.2 · uvicorn ≥ 0.29 | REST plus SSE streaming |
 | Orchestration | LangGraph ≥ 0.2 · langgraph-checkpoint-sqlite ≥ 2.0 | Two state machines, interrupt and resume |
-| Retrieval | FlagEmbedding (BGE-M3, bge-reranker-v2-m3) · pymilvus ≥ 2.4 · NumPy fallback | Two embedder paths — offline hashing or BGE-M3; reranker degrades to vector similarity if the model host is unreachable |
+| Retrieval | sentence-transformers (BGE-M3, bge-reranker-v2-m3) · pymilvus ≥ 3.0 · NumPy fallback | Two embedder paths — offline hashing or BGE-M3; reranker degrades to vector similarity if the model host is unreachable |
 | Documents | pypdf ≥ 4.0 · reportlab ≥ 4.0 | Contract scanning, statute PDF de-pollution, trial-record export |
 | Infrastructure | Docker Compose · Redis 7 · Milvus 2.4.4 (etcd + MinIO) · Neo4j 5.20 · Celery worker | Minimal and full profiles |
 | Testing | pytest 9.2.0 · vitest 2.1.9 · Lighthouse 12.8 · Playwright (Chromium) | 228 backend cases, 107 frontend cases, accessibility and performance gates |

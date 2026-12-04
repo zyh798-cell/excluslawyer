@@ -187,3 +187,65 @@
   2. 对该组件测试**显式 `describe.skip`/`it.skip`** 并在文件头注释原因（jsdom 无 canvas，
      真实渲染改由 e2e/Playwright 覆盖），保留 2 个纯逻辑用例；
   3. 修复前全量套件口径按"105 passed + 2 已知环境失败"记录，不得删除该文件或用例。
+
+## KI-14 缺「重启后从 sqlite 续接庭审中断态」的端到端用例（测试缺口，不阻塞）
+
+- **现象**：模拟法庭 checkpointer 已确认为 `langgraph.checkpoint.sqlite.SqliteSaver`
+  （运行期类型 + 落盘 `backend/data/trial_checkpoints.sqlite` 均已实测，探针写入 4096 B /
+  `checkpoints`+`writes` 表 / 1 行，非空壳），但 `backend/tests/` 全库 grep
+  `restart` / `重启` / `persist` **无命中**——没有一条用例验证「进程重启后能从 sqlite
+  读回中断态并继续执行」。
+- **根因**：现有 `test_trial_*.py` 覆盖的是单进程内的 interrupt/resume 流程，
+  用 `MemorySaver` 构造 checkpointer，**从未跨进程**；因此 SqliteSaver 的持久化语义
+  （写入 → 关闭 → 重开 → 读回）从未被回归覆盖。
+- **影响范围**：仅测试覆盖缺口。当前 `make_trial_checkpointer` 行为正确
+  （`langgraph-checkpoint-sqlite>=3.1` 已声明并安装，2.x 会把 langgraph-checkpoint
+  锁在 <3.0 与 langgraph 1.x 冲突）；用户手动重启后恢复功能**可用**，只是无自动化护栏。
+- **是否阻断**：**否**（不阻塞发布；pytest 口径 237 passed / 4 skipped 不受影响）。
+- **后续修复计划**：新增一条用例——
+  1. 用 `make_trial_checkpointer(tmp_path / "cp.sqlite")` 建 checkpointer，
+     `interrupt()` 挂起在某个 debate 轮次；
+  2. **丢弃 saver 实例**（模拟进程退出），用**同一 db_path** 重新构造 saver；
+  3. `Command(resume=...)` 恢复，断言能继续往下走且 trace 完整；
+  4. 注意 `SqliteSaver.put` 签名为 `(config, checkpoint, metadata, new_versions)`
+     （3.1.3 版本，勿按旧版多传一参）。
+
+## KI-15 仓库外临时产物暂留待决（工作区卫生，不阻塞）
+
+- **现象**：`law/`（仓库根的**上级目录**，非 git 仓库）下仍有 9 个本轮调试产物：
+  `law/_conf/_startup_patch.py`（1785 B）+ 7 个 `law/_probe_*.py`
+  （`_probe_langgraph` / `_probe_pydantic_alias` / `_probe_pydantic_alias2` /
+  `_probe_env_case` / `_probe_degrade_visible` / `_probe_health_degraded` /
+  `_probe_frontend_parse`）。
+- **根因**：均为缺陷定位期间的**一次性探针**，已产出结论（`MILVUS_URI` 撞名根因、
+  pydantic alias 行为、前端解析路径、降级可见性），结论已固化进
+  `backend/app/config.py` / `vector_store.py` / `app/api/errors.py` 与回归测试。
+  `_startup_patch.py` 的作用（拦 `load_dotenv` 跳过 `MILVUS_URI`）已被
+  `LEX_MILVUS_URI` 隔离命名**彻底替代**，全局 grep 确认代码中零引用、启动链不再依赖。
+- **影响范围**：**零**。这些文件不在 git 跟踪内（仓库根 = `lex-sentinel/`，
+  `git ls-files` 无匹配），不进入提交，也不影响运行时。
+- **是否阻断**：**否**。
+- **后续修复计划**：待用户确认后一次性清理（删除类操作需先列清单逐项确认）；
+  若需保留复现能力，可将关键探针整理为 `backend/scripts/_probe_*.py`
+  （该路径已被 `.gitignore` 的 `backend/scripts/_*.py` 覆盖，不入库）。
+
+## KI-16 `tools/check_readmes.py` 与 `docs/_check_readmes.py` 内容重复（已关闭，副本已删，`tools/check_readmes.py` 为唯一权威）
+
+- **现象**：两份脚本**逐字节相同**（`diff` 无输出），且 `ROOT` 均按脚本自身位置
+  `dirname(dirname(abspath(__file__)))` 计算 → 两份都指向仓库根，都能正常工作。
+  `tools/check_readmes.py` **被 git 跟踪**；`docs/_check_readmes.py` 被
+  `.gitignore` 的 `docs/_*` 规则排除（不入库）。
+- **根因**：`docs/_check_readmes.py` 是构建验收期的临时副本（`docs/_*` 已被当作
+  一次性产物忽略），验收结束后未清理；后来 `tools/` 下的正式版本被提交入库，
+  两者演变成同一份内容。
+- **影响范围**：仅维护冗余。`docs/` 那份因被忽略不参与版本控制，**改动不同步
+  不会产生 CI 失败**（也正因如此才是隐患——有人改了 tools/ 那份，docs/ 那份会静默过期）。
+- **是否阻断**：**否**。
+- **状态：已关闭（关闭日期 2026-12-04）。**
+  已按上述决策执行：删除 `docs/_check_readmes.py`（删除前核验：零代码调用、
+  被 `.gitignore:54` 的 `docs/_*` 忽略、`git ls-files` 未跟踪、与 `tools/check_readmes.py`
+  逐字节相同 sha256 `9170a17b…cc41d15` / 8937 B），**保留 `tools/check_readmes.py`
+  为唯一权威副本**（被 git 跟踪、路径语义清晰：`tools/` 属工具目录）。
+  决策理由保留：删除属「仓库外/忽略文件」范畴，需先列清单并取得用户逐项确认后执行
+  ——本次已获用户明确指令（任务：删除 docs/_check_readmes.py 副本并关闭 KI-16）。
+  复跑 `python tools/check_readmes.py` → **ALL CHECKS PASSED**。
