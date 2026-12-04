@@ -39,6 +39,7 @@ backend/var/
 # Node / Next.js
 node_modules/
 frontend/.next/
+frontend/.next_stale_*/
 frontend/out/
 frontend/next-env.d.ts
 frontend/tsconfig.tsbuildinfo
