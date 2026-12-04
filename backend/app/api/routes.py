@@ -57,11 +57,24 @@ router = APIRouter(prefix="/api")
 
 @router.get("/health")
 def health(request: Request) -> dict:
-    return {
+    """健康检查。
+
+    ``vector_backend`` 标明实际向量库后端（milvus / numpy）——
+    Milvus 初始化失败时应用会降级 Numpy，但**降级必须对调用方可见**，
+    否则「仍返 200」会掩盖检索质量的断崖式下降。
+    """
+    store = request.app.state.retriever.store
+    payload = {
         "status": "ok",
-        "vector_count": request.app.state.retriever.store.count(),
+        "vector_count": store.count(),
         "embedder": type(request.app.state.retriever.embedder).__name__,
+        "vector_backend": getattr(store, "backend", "unknown"),
     }
+    degraded = getattr(store, "degraded_reason", None)
+    if degraded:
+        payload["vector_backend_degraded"] = True
+        payload["vector_backend_degraded_reason"] = degraded
+    return payload
 
 
 @router.post("/ask", response_model=AskResponse)
@@ -250,7 +263,10 @@ def questionnaire_submit(req: QuestionnaireSubmitRequest) -> QuestionnaireSubmit
         resp = resp.model_copy(update={"issues": issues})
         raise HTTPException(
             status_code=422,
-            detail={"issues": [i.model_dump() for i in issues]},
+            detail={
+                "issues": [i.model_dump() for i in issues],
+                "message": "问卷字段级校验未通过：请按提示补全或修正下列项",
+            },
         ) from None
     return resp
 
@@ -437,6 +453,7 @@ def consult_graph(req: ConsultGraphRequest, request: Request) -> ConsultGraphRes
 
     - interrupt_on_degraded=True 且 NLI 降级时返回 interrupted=True，
       带 thread_id 再调本接口并传 resume_decision（approve/reject）恢复执行。
+    - 用不存在的 thread_id 恢复 → 404（会话不存在），不再 500。
     """
     import uuid
 
@@ -454,6 +471,8 @@ def consult_graph(req: ConsultGraphRequest, request: Request) -> ConsultGraphRes
     config = {"configurable": {"thread_id": thread_id}}
 
     if req.resume_decision:
+        # 恢复执行要求已有会话（checkpoint）。thread_id 不存在时 state 里没有 question，
+        # 节点会抛 MissingQuestionError（KeyError 子类）→ 下方统一转 404。
         payload = Command(resume=req.resume_decision)
     else:
         payload = {
@@ -467,6 +486,9 @@ def consult_graph(req: ConsultGraphRequest, request: Request) -> ConsultGraphRes
 
     try:
         result = graph.invoke(payload, config)
+    except KeyError as e:
+        # 会话不存在 / 状态缺失：404 + detail=str（与既有 400/404 口径一致）
+        raise HTTPException(status_code=404, detail=str(e)) from e
     except ValueError as e:  # 无 checkpointer 时 interrupt 会报错
         raise HTTPException(status_code=400, detail=str(e)) from e
 

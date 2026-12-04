@@ -19,6 +19,22 @@ from app.services.opinion_service import _adversarial_view, _detect_topic
 from .state import LegalConsultState
 
 
+class MissingQuestionError(KeyError):
+    """状态机入参缺失。
+
+    典型触发场景：用**不存在的 thread_id** 恢复执行（``Command(resume=...)``）。
+    此时 checkpoint 为空 → state 里根本没有 ``question`` 键 → 节点取题会炸。
+
+    继承 ``KeyError`` 是刻意的：节点内部抛出的 ``KeyError`` 会被 LangGraph 原样冒泡
+    （已实测），路由层据此统一转成 404「会话不存在」，而不是 500。
+    """
+
+    def __str__(self) -> str:
+        # KeyError 默认的 str() 会给消息加引号（"'xxx'"），这里去掉，
+        # 保证 detail 文本直接可读（前端 Error.message 原样展示）。
+        return str(self.args[0]) if self.args else ""
+
+
 @dataclass
 class GraphDeps:
     retriever: Retriever
@@ -26,8 +42,15 @@ class GraphDeps:
 
 def make_nodes(deps: GraphDeps) -> dict:
     def intake(state: LegalConsultState) -> dict:
-        """注入/拒答检测。命中即短路到 refused 终态。"""
-        scan = scan_untrusted(state["question"])
+        """注入/拒答检测。命中即短路到 refused 终态。
+
+        question 缺失（恢复不存在的 thread → checkpoint 为空）→ 抛
+        MissingQuestionError，由路由层转 404，不落 500。
+        """
+        question = state.get("question") or ""
+        if not question.strip():
+            raise MissingQuestionError("咨询会话缺少问题内容：thread_id 不存在或会话已过期")
+        scan = scan_untrusted(question)
         if not scan.safe:
             return {
                 "trace": ["intake(refused)"],
@@ -39,7 +62,7 @@ def make_nodes(deps: GraphDeps) -> dict:
         return {"trace": ["intake(ok)"]}
 
     def structure_facts_node(state: LegalConsultState) -> dict:
-        facts = structure_facts(state["question"])
+        facts = structure_facts(state.get("question", ""))
         n_claims = sum(1 for f in facts.facts if f.fact_type == "claim")
         return {
             "trace": [f"structure_facts({len(facts.facts)} facts, {n_claims} claims)"],
@@ -49,7 +72,7 @@ def make_nodes(deps: GraphDeps) -> dict:
     def retrieve(state: LegalConsultState) -> dict:
         """检索 + 质量闸门。空证据 → insufficient_evidence（铁律 1：不幻觉）。"""
         citations = deps.retriever.retrieve(
-            state["question"],
+            state.get("question", ""),
             top_k=state.get("top_k", 5),
             jurisdiction=state.get("jurisdiction", "CN"),
         )
@@ -83,12 +106,12 @@ def make_nodes(deps: GraphDeps) -> dict:
             model=settings.llm_model,
         )
         user_prompt = build_user_prompt(
-            state["question"], citations, adversarial=state.get("adversarial", False)
+            state.get("question", ""), citations, adversarial=state.get("adversarial", False)
         )
         answer = generate(SYSTEM_PROMPT, user_prompt, cfg)
         mode = "server"
         if answer is None:
-            answer = extractive_answer(state["question"], citations)
+            answer = extractive_answer(state.get("question", ""), citations)
             mode = "extractive"
         return {
             "trace": [f"generate_draft({mode})"],
@@ -117,7 +140,7 @@ def make_nodes(deps: GraphDeps) -> dict:
         nli = state.get("nli")
         decision = interrupt(
             {
-                "question": state["question"],
+                "question": state.get("question", ""),
                 "nli": nli.model_dump() if nli else None,
                 "draft_answer": state.get("draft_answer"),
                 "prompt": "NLI 校验降级，请人工裁决：approve=带降级警示出稿 / reject=退回不出结论",
@@ -140,7 +163,7 @@ def make_nodes(deps: GraphDeps) -> dict:
         facts = state.get("facts")
         if facts is None:
             return {"trace": ["adversarial_review(skip: no facts)"]}
-        notes = _adversarial_view(facts, _detect_topic(state["question"]))
+        notes = _adversarial_view(facts, _detect_topic(state.get("question", "")))
         return {"trace": ["adversarial_review(ok)"], "adversarial_notes": notes}
 
     def finalize(state: LegalConsultState) -> dict:

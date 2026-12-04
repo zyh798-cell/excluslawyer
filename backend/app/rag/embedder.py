@@ -67,17 +67,65 @@ class BGEM3Embedder:
     QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
     DOC_PREFIX = "Represent this document for retrieval: "
 
+    #: 向量化时的最大 token 数。bge-m3 原生支持 8192，但注意力矩阵是 O(L²)，
+    #: 单条 8192 token 的 fp32 注意力张量约 2 GB —— 批量场景会直接 OOM
+    #: （实测：官源库含超长条文，最长 37363 字符，一次性 encode 全量直接
+    #: "DefaultCPUAllocator: not enough memory"）。
+    #: 截到 512 token 对法条检索已足够（法条正文的关键要件通常在前数百字）。
+    max_seq_length = 512
+
+    #: 短文本（< ``short_text_max_chars`` 字符）的批大小。这类文本 padding 后
+    #: 实际长度接近 512，批处理吞吐最高。
+    embed_batch_size = 32
+
+    #: 长文本的批大小。超长条文前向极慢（实测 3.3 s/条）且内存占用高，
+    #: 必须小批处理，否则会触发 CPU allocator OOM。
+    embed_batch_size_long = 4
+
+    #: 区分长短文本的字符数阈值。
+    short_text_max_chars = 1000
+
     def __init__(self, model_name: str = "BAAI/bge-m3", device: str | None = None):
         from sentence_transformers import SentenceTransformer  # 延迟导入
 
         self.model = SentenceTransformer(model_name, device=device)
         self.dim = int(self.model.get_sentence_embedding_dimension())
+        # 收紧模型自身的序列上限（bge-m3 默认 8192 → 我们只用 512）
+        self.model.max_seq_length = self.max_seq_length
 
     def embed(self, texts: list[str], query: bool = False) -> list[list[float]]:
+        """向量化文本列表。
+
+        按文本长度分桶后分批处理，避免大批量 + 超长文本导致的 OOM：
+        短文本走大批量（快），超长文本走小批量（稳）。
+        查询路径通常只传 1 条，不受分批影响。
+        """
+        if not texts:
+            return []
         prefix = self.QUERY_PREFIX if query else self.DOC_PREFIX
         prefixed = [f"{prefix}{t}" for t in texts]
-        vecs = self.model.encode(prefixed, normalize_embeddings=True)
-        return [v.tolist() for v in vecs]
+
+        out: list[list[float] | None] = [None] * len(prefixed)
+        short_idx = [i for i, t in enumerate(texts) if len(t) <= self.short_text_max_chars]
+        long_idx = [i for i, t in enumerate(texts) if len(t) > self.short_text_max_chars]
+
+        for indices, step in (
+            (short_idx, self.embed_batch_size),
+            (long_idx, self.embed_batch_size_long),
+        ):
+            if not indices:
+                continue
+            for s in range(0, len(indices), step):
+                chunk = indices[s : s + step]
+                vecs = self.model.encode(
+                    [prefixed[i] for i in chunk],
+                    normalize_embeddings=True,
+                    batch_size=step,
+                    show_progress_bar=False,
+                )
+                for i, v in zip(chunk, vecs):
+                    out[i] = v.tolist()
+        return [v for v in out if v is not None]
 
 
 def get_embedder() -> BaseEmbedder:
