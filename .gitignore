@@ -27,6 +27,14 @@ backend/data/trial_checkpoints.sqlite
 backend/data/trial_sessions/
 *.sqlite
 *.sqlite3
+# SQLite 运行期 sidecar（WAL / SHM / journal）：事务进行中会生成，
+# 只忽略 *.sqlite 会漏掉这三个变体 → 会被误提交
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+
+# pytest 临时落点（--basetemp 指向此处，测试产物不含业务数据）
+backend/var/
 
 # Node / Next.js
 node_modules/
@@ -45,6 +53,9 @@ frontend/tsconfig.tsbuildinfo
 # 临时文件（验收渲染图、加工中间件、冒烟脚本）
 docs/_*
 backend/scripts/_*.py
+# 例外：scripts 包的 __init__.py 会被上面的 _*.py 通配误伤，
+# 它是包标记（from scripts.ingest_cn import ... 依赖），必须能入库
+!backend/scripts/__init__.py
 *.log
 
 # 工作区本地数据

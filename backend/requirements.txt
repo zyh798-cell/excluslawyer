@@ -8,14 +8,30 @@ requests>=2.31
 python-multipart>=0.0.9
 
 # 向量库（Milvus Lite = 嵌入式本地文件；也可连 Standalone）
-pymilvus>=2.4.0
+# pymilvus 3.x 的 API 与 2.x 不兼容（IndexParams 导入路径、create_index 签名、
+# load_collection 显式调用等），锁 >=3.0.3 —— 本项目适配与实测均基于 3.0.3。
+pymilvus>=3.0.3
+# milvus-lite 是本地嵌入式引擎（.db 目录形态），pymilvus 不自带，必须显式声明。
+# 固定 3.2.2：3.0.0 在 Windows 上 os.rename 不覆盖已有目标（WinError 183），3.2.2 已修。
+# 注意：它会传递引入 faiss-cpu / pyarrow / grpcio / numpy —— 这些是 milvus-lite 的
+# 内部实现依赖，不在此显式声明（双源声明会引入版本冲突，且随 milvus-lite 版本漂移）。
+milvus-lite==3.2.2
+
+# 官源抓取 HTML 解析（KR law.go.kr / SG sso.agc.gov.sg 适配器）
+# bs4 为顶层 import（app/data_pipeline/kr_law.py、sg_sso.py），缺则 import 即崩；
+# lxml 是 BeautifulSoup("lxml") 解析器的必需后端。
+beautifulsoup4>=4.12
+lxml>=5.0
 
 # PDF 文本抽取（合同扫描用，纯 Python 轻量）
 pypdf>=4.0
 
 # LangGraph 状态机（咨询链路 + 模拟法庭庭审链路）
-langgraph>=0.2
-langgraph-checkpoint-sqlite>=2.0
+# 1.x 才有 interrupt()/Command(resume=...) 这套 API（0.x 语义不同），锁 >=1.2。
+langgraph>=1.2
+# 跨重启庭审持久化（SqliteSaver）。3.x 配套 langgraph-checkpoint 4.x；
+# 2.x 会把 langgraph-checkpoint 锁在 <3.0，与 langgraph 1.x 冲突 → 锁 >=3.1。
+langgraph-checkpoint-sqlite>=3.1
 
 # PDF 导出（模拟法庭庭审记录，内置中文 CID 字体）
 reportlab>=4.0
