@@ -5,7 +5,9 @@ import type { FactSet, FactType } from "@/lib/api";
 const FACT_META: Record<FactType, { label: string; cls: string; dot: string }> = {
   confirmed: { label: "已确认", cls: "bg-ok/15 text-ok", dot: "bg-ok" },
   to_verify: { label: "待核实", cls: "bg-warn/15 text-warn", dot: "bg-warn" },
-  assumption: { label: "假设", cls: "bg-purple-400/15 text-purple-300", dot: "bg-purple-400" },
+  /* 假设：原游离紫色（Tailwind 默认色，不随主题）迁到契约色 dt-accent（低透明度底 + 同色文字，保持"高亮"语义）。
+     与「主张」的蓝色 --c-accent 区分：dt-accent 为编辑金 #C8861A。 */
+  assumption: { label: "假设", cls: "bg-dt-accent/15 text-dt-accent", dot: "bg-dt-accent" },
   claim: { label: "主张", cls: "bg-accent/15 text-accent-soft", dot: "bg-accent" },
 };
 
