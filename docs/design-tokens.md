@@ -63,6 +63,11 @@ Tailwind 侧映射（`theme.extend.colors`，引用上述 CSS 变量）：
 3. 需透明底时用 `/NN`（如 `bg-dt-accent/15`），不要写死 `rgba(...)`；
 4. 改完须**实测 computed style**，不能只看 class 名——class 存在不等于 CSS 生效。
 
+> 🔴 **血泪铁律：class 在，≠ CSS 生效。** 一个颜色 token 写错格式，Tailwind 会**一声不响地**
+> 丢弃整条规则——DOM 上 class 名赫然在列，视觉上却什么都没有，构建也不会报错。
+> 唯一能戳穿这种"静默失效"的办法，就是**打开 DevTools 读一眼 computed style**：
+> 颜色 token 必须实测 computed style，眼见（`rgba(...)` 里的 alpha 值）才为实。
+
 **与 `--c-*` 同构**：本批修正后，`--dt-color-*` 与既有 `--c-*`（同样 RGB 三元组 +
 `rgb(var(--c-*) / <alpha-value>)`）**结构完全一致**，仅命名空间不同。后续可将
 `--dt-*` 作为 `--c-*` 的语义化别名统一，或按契约值逐步替换，届时两套 token 可直接互操作，
