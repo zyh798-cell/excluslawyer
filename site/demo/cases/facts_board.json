@@ -1,0 +1,151 @@
+{
+  "_meta": {
+    "captured_at": "2026-12-06T19:14:56+08:00",
+    "endpoint": "POST /api/facts/board",
+    "note": "真实响应快照，非实时推理"
+  },
+  "jurisdiction": "CN",
+  "parties": [
+    {
+      "party_id": "P1",
+      "name": "公司",
+      "role": "用人单位",
+      "relation": "",
+      "source_text": "欠薪或补偿诉求：当事人A要求某科技公司补发2024年5月至7月拖欠工资21600元，并确认是否需要劳动仲裁前置及申请时效"
+    }
+  ],
+  "timeline": [
+    {
+      "event_id": "T1",
+      "date_label": "2023-03-01",
+      "sort_key": "2023-03-01",
+      "time_known": true,
+      "event_text": "【employment】入职时间：2023-03-01",
+      "source": "陈述",
+      "status": "pending",
+      "fact_type": "claim"
+    },
+    {
+      "event_id": "T2",
+      "date_label": "2024-05-01",
+      "sort_key": "2024-05-01",
+      "time_known": true,
+      "event_text": "欠薪或补偿诉求：当事人A要求某科技公司补发2024年5月至7月拖欠工资21600元，并确认是否需要劳动仲裁前置及申请时效",
+      "source": "待核实",
+      "status": "to_verify",
+      "fact_type": "to_verify"
+    },
+    {
+      "event_id": "T3",
+      "date_label": "时间待查",
+      "sort_key": "9999-99-99",
+      "time_known": false,
+      "event_text": "合同类型：已签书面劳动合同",
+      "source": "待核实",
+      "status": "to_verify",
+      "fact_type": "to_verify"
+    },
+    {
+      "event_id": "T4",
+      "date_label": "时间待查",
+      "sort_key": "9999-99-99",
+      "time_known": false,
+      "event_text": "争议事项：拖欠工资",
+      "source": "待核实",
+      "status": "to_verify",
+      "fact_type": "to_verify"
+    },
+    {
+      "event_id": "T5",
+      "date_label": "时间待查",
+      "sort_key": "9999-99-99",
+      "time_known": false,
+      "event_text": "离职原因：仍在职（未离职）",
+      "source": "陈述",
+      "status": "pending",
+      "fact_type": "claim"
+    },
+    {
+      "event_id": "T6",
+      "date_label": "时间待查",
+      "sort_key": "9999-99-99",
+      "time_known": false,
+      "event_text": "工资与离职证明结算情况：部分未结",
+      "source": "陈述",
+      "status": "pending",
+      "fact_type": "claim"
+    },
+    {
+      "event_id": "T7",
+      "date_label": "时间待查",
+      "sort_key": "9999-99-99",
+      "time_known": false,
+      "event_text": "请分析我的请求权基础（是否需劳动仲裁前置）、金额与计算方式、时效风险，以及下一步应准备的证据清单，并标注对应法条原文",
+      "source": "待核实",
+      "status": "to_verify",
+      "fact_type": "to_verify"
+    }
+  ],
+  "disputed_focus": [
+    {
+      "focus_id": "F1",
+      "focus": "【employment】入职时间：2023-03-01",
+      "related_event_ids": [
+        "T1"
+      ],
+      "related_evidence_ids": []
+    },
+    {
+      "focus_id": "F2",
+      "focus": "离职原因：仍在职（未离职）",
+      "related_event_ids": [
+        "T5"
+      ],
+      "related_evidence_ids": []
+    },
+    {
+      "focus_id": "F3",
+      "focus": "工资与离职证明结算情况：部分未结",
+      "related_event_ids": [
+        "T6"
+      ],
+      "related_evidence_ids": []
+    }
+  ],
+  "evidence_matrix": [
+    {
+      "evidence_id": "E1",
+      "name": "合同",
+      "evidence_type": "书证",
+      "proves_event_ids": [
+        "T3"
+      ],
+      "direction": "待判断",
+      "status": "待核实",
+      "notes": ""
+    },
+    {
+      "evidence_id": "E2",
+      "name": "书面劳动合同",
+      "evidence_type": "书证",
+      "proves_event_ids": [
+        "T3"
+      ],
+      "direction": "待判断",
+      "status": "待核实",
+      "notes": ""
+    }
+  ],
+  "to_verify_items": [
+    "争议焦点/诉求不明确（需补充具体诉求）"
+  ],
+  "counts": {
+    "pending": 3,
+    "confirmed": 0,
+    "to_verify": 4
+  },
+  "logs": [],
+  "ai_extracted": false,
+  "demo_note": "演示抽取：规则分句 + 词表匹配，无 LLM 参与；事实状态以用户确认为准。",
+  "disclaimer": "本工具仅为法律信息研究与推演工具，输出不具备法律效力，不可用于真实诉讼，不构成法律意见，不提供需执业资质的服务，重大事项咨询对应法域持证律师。"
+}

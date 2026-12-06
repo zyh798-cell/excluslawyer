@@ -1,0 +1,143 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   EXCLUSLAWYER 静态官网 · 设计契约 token
+   来源：frontend/src/app/globals.css 的 --dt-* 块，值逐字复制。
+   本站点不使用 --c-*，不新增任何色值 / 字号 / 圆角 / 阴影。
+   原契约块注释里的 hex 标记在复制时去除（仅注释，不参与渲染），
+   以保证全站零 hex 字面量；变量值本身完全不变。
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* 颜色契约：RGB 三元组，供 rgb(var(--dt-color-*) / <alpha-value>) 承载透明度 */
+  --dt-color-paper: 242 238 230;
+  --dt-color-paper-raised: 251 249 243;
+  --dt-color-ink: 14 20 32;
+  --dt-color-ink-muted: 74 85 104;
+  --dt-color-accent: 200 134 26;
+  --dt-color-interactive: 94 169 201;
+  --dt-color-rule: 216 210 196;
+  --dt-color-danger: 163 58 43;
+  --dt-color-warn: 217 119 6;
+  --dt-color-success: 63 125 88;
+
+  /* 字体三族（系统栈 fallback，无外链、无 webfont） */
+  --dt-font-serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC",
+    "SimSun", Georgia, serif;
+  --dt-font-sans: "Inter", "PingFang SC", "Microsoft YaHei", system-ui,
+    -apple-system, "Segoe UI", sans-serif;
+  --dt-font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", Consolas,
+    ui-monospace, monospace;
+
+  /* 阴影：仅一档极轻 */
+  --dt-shadow-hairline: 0 1px 2px rgba(14, 20, 32, 0.06);
+
+  /* 边框：仅 1px hairline 一种 */
+  --dt-border-hairline: 1px;
+
+  /* 动效契约：全站唯一五个动效变量，任何动画不得写死时长或缓动 */
+  --dt-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --dt-ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+  --dt-dur-fast: 120ms;
+  --dt-dur-base: 240ms;
+  --dt-dur-slow: 480ms;
+
+  /* 派生值（由上述五个变量算出，不引入新字面量）：
+     stagger = fast / 2；page fade = base − fast / 3（均为派生值） */
+  --dt-stagger: calc(var(--dt-dur-fast) / 2);
+  --dt-dur-page: calc(var(--dt-dur-base) - var(--dt-dur-fast) / 3);
+}
+
+html.dark {
+  color-scheme: dark;
+
+  /* 暗色派生：同样为 RGB 三元组，值逐字复制自 frontend */
+  --dt-color-paper: 20 17 12;
+  --dt-color-paper-raised: 30 26 18;
+  --dt-color-ink: 236 228 212;
+  --dt-color-ink-muted: 169 159 140;
+  --dt-color-accent: 224 169 58;
+  --dt-color-interactive: 127 194 222;
+  --dt-color-rule: 44 40 32;
+  --dt-color-danger: 232 147 127;
+  --dt-color-warn: 240 165 69;
+  --dt-color-success: 111 191 154;
+}
+
+body {
+  @apply bg-dt-paper text-dt-ink font-dt-sans antialiased;
+}
+
+/* 键盘焦点环：全站唯一可见焦点样式，颜色走契约 token */
+:focus-visible {
+  outline: 2px solid rgb(var(--dt-color-accent));
+  outline-offset: 2px;
+}
+
+/* ── 入场：opacity 0→1 + translateY(8px→0)，同帧，只播一次 ── */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--dt-dur-base) var(--dt-ease-enter),
+    transform var(--dt-dur-base) var(--dt-ease-enter);
+  transition-delay: var(--dt-reveal-delay);
+}
+[data-reveal][data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── SVG 线条绘制：仅 stroke-dashoffset ── */
+.dt-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset var(--dt-dur-slow) var(--dt-ease-enter);
+}
+.dt-draw[data-drawn="true"] {
+  stroke-dashoffset: 0;
+}
+
+/* ── 页面切换：/ 与 /demo 之间 fade（由 --dt-dur-page 派生） ── */
+.dt-page-fade {
+  animation: dt-page-in var(--dt-dur-page) var(--dt-ease-enter) both;
+}
+@keyframes dt-page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ── hover：只变背景色与边框色 ── */
+.dt-hover {
+  transition:
+    background-color var(--dt-dur-fast) var(--dt-ease-enter),
+    border-color var(--dt-dur-fast) var(--dt-ease-enter);
+}
+
+/* ── 无障碍兜底：所有动效降为 opacity 0→1 / --dt-dur-fast ── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-property: opacity !important;
+    transition-duration: var(--dt-dur-fast) !important;
+    transition-timing-function: var(--dt-ease-enter) !important;
+    scroll-behavior: auto !important;
+  }
+  [data-reveal] {
+    transform: none !important;
+    transition-delay: var(--dt-dur-fast) !important;
+  }
+  .dt-draw {
+    stroke-dasharray: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .dt-page-fade {
+    animation: none !important;
+  }
+}
