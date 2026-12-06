@@ -228,7 +228,11 @@ def _render_value(field, val: object) -> str:
 
 
 def build_narrative(defn: QuestionnaireDefinition, answers: list[StepAnswer]) -> str:
-    """已答字段 → 案情叙述（标签：值 拼接；未答跳过；末尾挂诉求提示句）。"""
+    """已答字段 → 客观案情叙述（标签：值 拼接；未答跳过）。
+
+    诉求提示句 ask_prompt 是用户请求，不是案件事实，禁止拼入 narrative；
+    由 CaseSummary.ask_prompt 独立字段回传，避免下游 structure_facts 误抽为事实。
+    """
     submitted = {a.step_id: a.answers for a in answers}
     sentences: list[str] = []
     for step, field in _iter_fields(defn):
@@ -238,8 +242,7 @@ def build_narrative(defn: QuestionnaireDefinition, answers: list[StepAnswer]) ->
         sentences.append(f"{field.label}：{_render_value(field, val)}")
     head = f"【{defn.scenario_id}】"
     body = "；".join(sentences)
-    tail = f"。{defn.ask_prompt}" if defn.ask_prompt else ("。" if body else "")
-    return f"{head}{body}{tail}" if body else f"{head}（未提供有效作答）"
+    return f"{head}{body}。" if body else f"{head}（未提供有效作答）"
 
 
 def _downgrade_confirmed(fact_set: FactSet) -> FactSet:
@@ -267,9 +270,10 @@ def _aggregate_summary(
     answers: list[StepAnswer],
     jurisdiction: str,
 ) -> CaseSummary:
-    """校验通过后的摘要聚合：narrative + fact_set + fact_board 投影 + 待核实项。
+    """校验通过后的摘要聚合：客观 narrative + 独立 ask_prompt + fact_set + fact_board 投影 + 待核实项。
 
-    口径：全部事实 = 当事人陈述（未经确认）；规则抽取给出的 confirmed 语义
+    口径：ask_prompt 是用户诉求，不进入 narrative / fact_set；
+    全部事实 = 当事人陈述（未经确认）；规则抽取给出的 confirmed 语义
     统一降级为 claim（_downgrade_confirmed），状态层因此绝不含 confirmed——
     confirmed 唯一入口是 /api/facts/transition 的 confirm（必填依据留痕）。
     """
@@ -292,6 +296,7 @@ def _aggregate_summary(
         scenario_id=defn.scenario_id,
         jurisdiction=jurisdiction,  # type: ignore[arg-type]
         narrative=narrative,
+        ask_prompt=defn.ask_prompt,
         fact_set=fact_set,
         fact_board=board,
         to_verify_items=board.to_verify_items,

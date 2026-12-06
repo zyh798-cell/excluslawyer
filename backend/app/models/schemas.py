@@ -467,7 +467,10 @@ class CaseSummary(BaseModel):
 
     scenario_id: str
     jurisdiction: Jurisdiction = "CN"
-    narrative: str = Field(..., description="聚合案情叙述（标签：值 拼接 + 诉求提示句）")
+    narrative: str = Field(..., description="客观案情叙述（标签：值 拼接，不含用户诉求提示句）")
+    ask_prompt: str = Field(
+        default="", description="用户诉求提示句（独立字段，不进入 narrative / fact_set）"
+    )
     fact_set: FactSet
     fact_board: FactBoard
     to_verify_items: list[str] = Field(
