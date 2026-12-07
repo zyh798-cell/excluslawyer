@@ -14,6 +14,8 @@ import {
   type SnapshotMeta,
 } from "@/lib/cases";
 
+import { BASE_PATH as BASE } from "@/lib/site-config";
+
 const STEPS = ["问卷", "事实确认", "意见书", "程序路径", "完成"] as const;
 
 interface Item {
@@ -272,7 +274,7 @@ export default function DemoPage() {
               })}
             </ol>
             <p className="mt-c-24 text-contract-caption text-dt-ink-muted">
-              <Link href="/" className="dt-hover border-b border-dt-accent text-dt-ink hover:bg-dt-accent/5">
+              <Link href={`${BASE}/`} className="dt-hover border-b border-dt-accent text-dt-ink hover:bg-dt-accent/5">
                 ← 返回首页
               </Link>
             </p>

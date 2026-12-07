@@ -5,6 +5,7 @@ import Reveal from "@/components/Reveal";
 import CountUp from "@/components/CountUp";
 import DrawLine from "@/components/DrawLine";
 import { LANDING_EXCERPT } from "@/lib/landing-excerpt";
+import { BASE_PATH as BASE } from "@/lib/site-config";
 
 const METRICS = [
   { value: 7147, countUp: true, label: "官源条文", note: "四法域原文与时效状态逐条入库" },
@@ -104,7 +105,7 @@ export default function Home() {
           </p>
           <p className="mt-c-24">
             <Link
-              href="/demo"
+              href={`${BASE}/demo`}
               className="dt-hover border-b border-dt-accent font-dt-mono text-contract-caption text-dt-ink hover:bg-dt-accent/5"
             >
               看一段真实回放 →
@@ -191,7 +192,7 @@ export default function Home() {
           </div>
           <div className="mt-c-16">
             <Link
-              href="/demo"
+              href={`${BASE}/demo`}
               className="dt-hover border-b border-dt-accent font-dt-mono text-contract-caption text-dt-ink hover:bg-dt-accent/5"
             >
               看完整意见书 →
