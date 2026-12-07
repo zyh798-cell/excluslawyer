@@ -201,7 +201,7 @@
 - **影响范围**：仅测试覆盖缺口。当前 `make_trial_checkpointer` 行为正确
   （`langgraph-checkpoint-sqlite>=3.1` 已声明并安装，2.x 会把 langgraph-checkpoint
   锁在 <3.0 与 langgraph 1.x 冲突）；用户手动重启后恢复功能**可用**，只是无自动化护栏。
-- **是否阻断**：**否**（不阻塞发布；pytest 口径 237 passed / 4 skipped 不受影响）。
+- **是否阻断**：**否**（不阻塞发布；pytest 口径 241 passed / 4 skipped 不受影响）。
 - **后续修复计划**：新增一条用例——
   1. 用 `make_trial_checkpointer(tmp_path / "cp.sqlite")` 建 checkpointer，
      `interrupt()` 挂起在某个 debate 轮次；
