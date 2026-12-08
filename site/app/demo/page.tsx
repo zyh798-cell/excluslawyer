@@ -57,6 +57,7 @@ function SnapshotFrame({
   title,
   params,
   subtitle,
+  lead,
   meta,
   items,
   bottom,
@@ -64,6 +65,8 @@ function SnapshotFrame({
   title: string;
   params: string;
   subtitle: string;
+  /** 咨询问题原文：独立展示，不计入事实与任何计数。 */
+  lead?: string;
   meta: SnapshotMeta;
   items: Item[];
   bottom: string;
@@ -76,6 +79,14 @@ function SnapshotFrame({
         <p className="font-dt-mono text-contract-caption text-dt-ink">{params}</p>
       </div>
       <p className="mt-c-16 text-contract-body text-dt-ink-muted">{subtitle}</p>
+      {lead ? (
+        <div className="mt-c-24 border-l-2 border-dt-rule pl-c-16">
+          <p className="font-dt-mono text-contract-caption uppercase tracking-widest text-dt-ink-muted">
+            咨询问题
+          </p>
+          <p className="mt-c-8 text-contract-body leading-[1.8] text-dt-ink">{lead}</p>
+        </div>
+      ) : null}
       <ul className="mt-c-24 border-t border-dt-rule">
         {items.map((item, idx) => (
           <li key={`${item.title}-${idx}`} className="border-b border-dt-rule py-c-16">
@@ -171,6 +182,7 @@ function OpinionView() {
       title="五段式意见书"
       params={`risk=${opinion.risk_level} · citations=${opinion.citations.length}`}
       subtitle="每一条结论都挂现行法条原文；检索不到即标注证据不足，不编造。"
+      lead={questionnaire.definition.ask_prompt}
       meta={opinion._meta}
       items={items}
       bottom={opinion.demo_note}
