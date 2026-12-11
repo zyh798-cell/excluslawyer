@@ -13,8 +13,7 @@ import {
   transition,
   type SnapshotMeta,
 } from "@/lib/cases";
-
-import { BASE_PATH as BASE } from "@/lib/site-config";
+import { BASE_PATH as BASE, DEMO_MODE, DEMO_MODE_TEXT } from "@/lib/site-config";
 
 const STEPS = ["问卷", "事实确认", "意见书", "程序路径", "完成"] as const;
 
@@ -257,6 +256,9 @@ export default function DemoPage() {
       <main className="mx-auto max-w-[1120px] px-c-24 pt-c-32">
         <p className="font-dt-mono text-contract-caption uppercase tracking-[0.08em] text-dt-ink-muted">
           CASE 01 · 真实响应快照回放
+        </p>
+        <p className="mt-c-16 border-l-2 border-dt-rule pl-c-16 text-contract-caption text-dt-ink">
+          {DEMO_MODE_TEXT[DEMO_MODE]}
         </p>
         <div className="mt-c-24 grid grid-cols-1 gap-c-32 md:grid-cols-[240px_1fr]">
           <aside aria-label="回放步骤">

@@ -5,7 +5,7 @@ import Reveal from "@/components/Reveal";
 import CountUp from "@/components/CountUp";
 import DrawLine from "@/components/DrawLine";
 import { LANDING_EXCERPT } from "@/lib/landing-excerpt";
-import { BASE_PATH as BASE } from "@/lib/site-config";
+import { BASE_PATH as BASE, LOCAL_DEPLOY_URL } from "@/lib/site-config";
 
 const METRICS = [
   { value: 7147, countUp: true, label: "官源条文", note: "四法域原文与时效状态逐条入库" },
@@ -110,6 +110,16 @@ export default function Home() {
             >
               看一段真实回放 →
             </Link>
+          </p>
+          <p className="mt-c-16">
+            <a
+              href={LOCAL_DEPLOY_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="dt-hover border-b border-dt-rule font-dt-mono text-contract-caption text-dt-ink-muted hover:bg-dt-accent/5 hover:text-dt-ink"
+            >
+              本地跑完整版 →
+            </a>
           </p>
         </section>
 
