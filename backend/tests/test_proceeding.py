@@ -93,6 +93,11 @@ _REAL_CITES = {
     "CN-LDZC-50": _payload("CN-LDZC-50", "CN", "中华人民共和国劳动争议调解仲裁法", "第五十条",
                             "可以自收到仲裁裁决书之日起十五日内向人民法院提起诉讼。"),
     "JP-MIN-162": _payload("JP-MIN-162", "JP", "民法", "第百六十二条", "時効の期間。"),
+    # KI-12 修复后 JP 时效改挂消灭时効条文（166=債権等の消滅時効、724=不法行為）
+    "JP-MIN-166": _payload("JP-MIN-166", "JP", "民法", "第百六十六条",
+                           "債権は、次に掲げる場合には、時効によって消滅する。"),
+    "JP-MIN-724": _payload("JP-MIN-724", "JP", "民法", "第七百二十四条",
+                           "不法行為による損害賠償の請求権は、時効によって消滅する。"),
     "KR-MIN-162": _payload("KR-MIN-162", "KR", "민법", "제162조", "소멸시효."),
     "SG-LA1959-6": _payload("SG-LA1959-6", "SG", "Limitation Act 1959", "6.",
                              "Actions founded on contract or tort shall not be brought after the expiration of 6 years."),
@@ -224,6 +229,22 @@ def test_labor_prefix_not_applied_to_jp():
     litigation = next(r for r in g.routes if r.type == "诉讼")
     assert litigation.status == "available"
     assert not any("仲裁前置" in b for b in g.blocked_prerequisites)
+
+
+def test_ki12_jp_limitation_cites_extinctive_prescription():
+    """KI-12：JP 金钱请求消灭时效应挂第166条（債権等の消滅時効），
+    不再误引取得时効条文 JP-MIN-162/163；不法行为另挂第724条。"""
+    g = _svc().build(RouteGuidanceRequest(
+        scenario_id="employment", jurisdiction="JP", fact_set=_fs("公司拖欠三个月工资")))
+    cites = {p.citation_id for r in g.routes for p in r.limitation_periods}
+    refs = [p.statute_ref for r in g.routes for p in r.limitation_periods]
+    # 不得再出现取得时効的 162/163
+    assert "JP-MIN-162" not in cites and "JP-MIN-163" not in cites
+    assert any(c == "JP-MIN-166" for c in cites)
+    assert any("第百六十六条" in r for r in refs)
+    # 诉讼路径应含不法行为的 724 条
+    lit = next(r for r in g.routes if r.type == "诉讼")
+    assert any(p.citation_id == "JP-MIN-724" for p in lit.limitation_periods)
 
 
 def test_arbitration_done_removes_block():

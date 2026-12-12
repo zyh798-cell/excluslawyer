@@ -181,7 +181,8 @@ def _cn_routes(topic: str) -> list[dict]:
 
 
 def _jp_routes(topic: str) -> list[dict]:
-    """日本：民法 2020 改订后时効 162/163 条；劳动争议无强制仲裁前置。"""
+    """日本：金钱请求消灭时効挂民法第166条（債権等の消滅時効，5/10/20年）；
+    不法行为损害赔償请求权另挂第724条（3/20年）。劳动争议无强制仲裁前置。"""
     base = _cn_routes(topic)
     if topic == "劳动":
         return [
@@ -201,8 +202,8 @@ def _jp_routes(topic: str) -> list[dict]:
                 "type": "劳动仲裁", "name": "労働審判（可选，非前置）",
                 "prerequisites": ["双方合意"], "conditions": ["请求为金钱且双方同意"],
                 "periods": [
-                    {"period_type": "時効（申立権）", "duration": "時効知日起 3 年内",
-                     "statute_ref": "民法 第百六十三条", "cite_id": "JP-MIN-163"},
+                    {"period_type": "時効（債権等の消滅時効）", "duration": "知った時から 5 年 / 行使可能時から 10 年",
+                     "statute_ref": "民法 第百六十六条", "cite_id": "JP-MIN-166"},
                 ],
                 "materials": ["労働審判申立書", "証拠"],
                 "tradeoffs": ["较快出判断", "需双方合意；日本无强制仲裁前置，可直接訴訟"],
@@ -213,8 +214,10 @@ def _jp_routes(topic: str) -> list[dict]:
                 "type": "诉讼", "name": "地裁民事訴訟", "prerequisites": [],
                 "conditions": ["无有效仲裁协议"],
                 "periods": [
-                    {"period_type": "時効（金銭請求）", "duration": "一般 10 年 / 短期 3 年",
-                     "statute_ref": "民法 第百六十二条", "cite_id": "JP-MIN-162"},
+                    {"period_type": "時効（金銭請求）", "duration": "知った時から 5 年 / 行使可能時から 10 年",
+                     "statute_ref": "民法 第百六十六条", "cite_id": "JP-MIN-166"},
+                    {"period_type": "時効（不法行為の損害賠償）", "duration": "知った時から 3 年 / 不法行為の時から 20 年",
+                     "statute_ref": "民法 第七百二十四条", "cite_id": "JP-MIN-724"},
                 ],
                 "materials": ["訴状", "証拠目録"],
                 "tradeoffs": ["对抗性强", "訴訟代理需资质（弁護士）"], "status": "available",
@@ -223,13 +226,15 @@ def _jp_routes(topic: str) -> list[dict]:
     for r in base:
         if r["type"] == "诉讼":
             r["periods"] = [
-                {"period_type": "時効（金銭請求）", "duration": "一般 10 年 / 短期 3 年",
-                 "statute_ref": "民法 第百六十二条", "cite_id": "JP-MIN-162"},
+                {"period_type": "時効（金銭請求）", "duration": "知った時から 5 年 / 行使可能時から 10 年",
+                 "statute_ref": "民法 第百六十六条", "cite_id": "JP-MIN-166"},
+                {"period_type": "時効（不法行為の損害賠償）", "duration": "知った時から 3 年 / 不法行為の時から 20 年",
+                 "statute_ref": "民法 第七百二十四条", "cite_id": "JP-MIN-724"},
             ]
         elif r["type"] == "商事仲裁":
             r["periods"] = [
-                {"period_type": "時効（仲裁申立）", "duration": "時効知日起 10 年内",
-                 "statute_ref": "民法 第百六十二条", "cite_id": "JP-MIN-162"},
+                {"period_type": "時効（仲裁申立）", "duration": "知った時から 5 年 / 行使可能時から 10 年",
+                 "statute_ref": "民法 第百六十六条", "cite_id": "JP-MIN-166"},
             ]
             r["name"] = "商事仲裁（仲裁協議ありの場合）"
     return base
