@@ -24,7 +24,8 @@
 - 彩色只用于**竖条、边框、圆点、底色**等语义载体，不作为 11–14px 文字的前景色。
 - 已知实测：`text-dt-accent` 2.64:1、`text-dt-warn` 3.03:1，均低于 AA 4.5:1。
 - 若确需彩色文字，须达到大字阈值（≥18.66px 粗体 或 ≥24px 常规，3:1），否则视为不合规。
-- 该 58 处历史不合规项另排 v0.1.1 处理，不在本轮范围。
+- v0.1.1 已修复 `frontend/src` 全部 58 处历史不合规项：文字改 `text-dt-ink`/`text-fg`，状态色只保留竖条/边框/圆点/底色；逐处前后对比度见 `docs/a11y-accent-warn.md`。
+- 复测用仓库自带脚本：`node frontend/scripts/contrast-audit.mjs <baseUrl> <page...> [--theme light|dark]`（前端构建后由 `next start` 提供页面）。
 
 ## 架构与数据边界
 

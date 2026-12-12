@@ -73,6 +73,13 @@ Tailwind 侧映射（`theme.extend.colors`，引用上述 CSS 变量）：
 `--dt-*` 作为 `--c-*` 的语义化别名统一，或按契约值逐步替换，届时两套 token 可直接互操作，
 无需再做格式转换。
 
+**文字前景色使用约束（v0.1.1 对比度修复后新增）**：
+- 上述 `--dt-color-accent / --dt-color-warn / --dt-color-success` 及 `--c-warn/ok/danger`
+  在纸底 `#f2eee6` 上对 **11–16px 正文** 均不达 WCAG AA 4.5:1（实测 dt-accent 2.64、
+  dt-warn 2.75、dt-success 4.23、c-danger 4.56、c-warn 3.28、c-ok 3.83）。
+- 故**不得把这些颜色直接用作小字 `text-*` 前景**；必读小字用 `text-dt-ink`/`text-fg`，
+  状态色只出现在竖条 / 边框 / 圆点 / 低透明底色。逐处前后对照见 `docs/a11y-accent-warn.md`。
+
 ## 二、字体族（三族分工，不得混用）
 
 | Token | 值 | 用途 | 禁用场景 |
