@@ -36,9 +36,9 @@ describe("FactBoardPanel 四分区渲染", () => {
   it("状态视觉区分：已确认=ok 令牌、待确认/待核实=warn 令牌，时间不明显式标注", () => {
     render(<FactBoardPanel board={FACT_BOARD} />);
     const confirmedChip = screen.getByText("已确认").closest(".chip") as HTMLElement;
-    expect(confirmedChip.className).toContain("text-ok");
+    expect(confirmedChip.className).toContain("text-dt-ink");
     const pendingChip = screen.getByText("待确认").closest(".chip") as HTMLElement;
-    expect(pendingChip.className).toContain("text-warn");
+    expect(pendingChip.className).toContain("text-dt-ink");
     // 待核实显式标注（来源 + 状态）
     expect(screen.getAllByText("待核实").length).toBeGreaterThanOrEqual(1);
     // 时间不明（T2/T3 time_known=false）

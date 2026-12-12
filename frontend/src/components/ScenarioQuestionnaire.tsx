@@ -183,7 +183,7 @@ export default function ScenarioQuestionnaire({
       {/* 服务端字段级校验错误（422 定位到本步骤本字段） */}
       {stepIssues.length > 0 && (
         <div
-          className="mt-4 rounded-lg border border-danger/40 bg-danger/10 p-3 text-xs text-danger"
+          className="mt-4 rounded-lg border border-danger/40 bg-danger/10 p-3 text-xs text-dt-ink"
           role="alert"
           data-testid="questionnaire-step-issues"
         >
@@ -203,7 +203,7 @@ export default function ScenarioQuestionnaire({
           htmlFor={`scenario-field-${field.key}`}
         >
           {field.label}
-          {field.required && <span className="ml-1 text-danger">*</span>}
+          {field.required && <span className="ml-1 text-dt-danger">*</span>}
         </label>
         {field.hint && <p className="mt-1 text-xs text-fg-subtle">{field.hint}</p>}
 
@@ -243,7 +243,7 @@ export default function ScenarioQuestionnaire({
         </div>
 
         {missingRequired && (
-          <p className="mt-2 text-xs text-danger" role="alert">
+          <p className="mt-2 text-xs text-dt-ink" role="alert">
             这一项是必填的，填完才能继续。
           </p>
         )}

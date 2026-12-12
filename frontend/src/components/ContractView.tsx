@@ -6,9 +6,9 @@ import { getStatuteTimeline } from "@/lib/api";
 import LegalDisclaimer from "@/components/LegalDisclaimer";
 
 const RISK_META = {
-  risky: { label: "高风险", cls: "bg-danger/15 text-danger", border: "border-l-danger" },
-  warn: { label: "中风险", cls: "bg-warn/15 text-warn", border: "border-l-warn" },
-  ok: { label: "低风险", cls: "bg-ok/15 text-ok", border: "border-l-ok" },
+  risky: { label: "高风险", cls: "bg-danger/15 text-dt-ink", border: "border-l-danger" },
+  warn: { label: "中风险", cls: "bg-warn/15 text-dt-ink", border: "border-l-warn" },
+  ok: { label: "低风险", cls: "bg-ok/15 text-dt-ink", border: "border-l-ok" },
 } as const;
 
 /**
@@ -36,9 +36,9 @@ export default function ContractView({ result }: { result: ContractScanResponse 
 
       {/* 汇总条 */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="chip bg-danger/15 text-danger">高风险 × {result.summary.risky ?? 0}</span>
-        <span className="chip bg-warn/15 text-warn">中风险 × {result.summary.warn ?? 0}</span>
-        <span className="chip bg-ok/15 text-ok">低风险 × {result.summary.ok ?? 0}</span>
+        <span className="chip bg-danger/15 text-dt-ink">高风险 × {result.summary.risky ?? 0}</span>
+        <span className="chip bg-warn/15 text-dt-ink">中风险 × {result.summary.warn ?? 0}</span>
+        <span className="chip bg-ok/15 text-dt-ink">低风险 × {result.summary.ok ?? 0}</span>
         <span className="ml-auto text-xs text-fg-subtle">
           共 {result.clauses.length} 条款 · 规则引擎标注，仅供参考
         </span>
@@ -99,7 +99,7 @@ export default function ContractView({ result }: { result: ContractScanResponse 
               关闭
             </button>
           </div>
-          <p className="mt-2 text-xs leading-5 text-warn">{timeline.advice}</p>
+          <p className="mt-2 text-xs leading-5 text-dt-ink">{timeline.advice}</p>
           {timeline.revisions.map((r, i) => (
             <div key={i} className="mt-3 rounded border border-line p-3">
               <p className="text-xs font-medium text-fg-muted">

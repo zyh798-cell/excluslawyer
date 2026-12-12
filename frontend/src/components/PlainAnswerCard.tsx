@@ -57,7 +57,7 @@ export default function PlainAnswerCard({
           aria-label="风险与限制提示"
           className="rounded-xl border border-warn/40 bg-warn/10 p-3.5"
         >
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-warn">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-dt-ink">
             <ShieldAlert size={13} aria-hidden /> 风险与限制（原样保留，不因通俗模式省略）
           </p>
           <ul className="mt-1.5 space-y-1">

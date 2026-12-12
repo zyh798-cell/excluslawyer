@@ -12,11 +12,13 @@ import LegalDisclaimer from "@/components/LegalDisclaimer";
 import { PlainAnswerSection } from "@/components/PlainAnswerCard";
 import PlainToggle from "@/components/PlainToggle";
 
-/** 风险三档：保留 danger / warn / ok 语义方向；视觉=4px 圆角小标签 + 左侧 2px 状态色竖条（禁大胶囊/大色块）。 */
+/** 风险三档：保留 danger / warn / ok 语义方向；视觉=4px 圆角小标签 + 左侧 2px 状态色竖条（禁大胶囊/大色块）。
+    文字统一 text-dt-ink（亮纸底 danger 4.53 勉强合规、warn 3.38 / ok 3.90 不达 AA），
+    状态语义只由 border 竖条与 bg 低透明底承载。 */
 const RISK_META = {
-  high: { label: "风险：高", cls: "border-danger bg-danger/10 text-danger" },
-  medium: { label: "风险：中", cls: "border-warn bg-warn/10 text-warn" },
-  low: { label: "风险：低", cls: "border-ok bg-ok/10 text-ok" },
+  high: { label: "风险：高", cls: "border-danger bg-danger/10 text-dt-ink" },
+  medium: { label: "风险：中", cls: "border-warn bg-warn/10 text-dt-ink" },
+  low: { label: "风险：低", cls: "border-ok bg-ok/10 text-dt-ink" },
 } as const;
 
 /** 风险小标签基类：4px 圆角 + 左侧 2px 竖条（竖条色由 RISK_META.cls 的 border-* 提供）。 */
@@ -63,7 +65,7 @@ function CitationChip({ item }: { item: OpinionCitationItem }) {
     <span className="ml-c-8 inline-flex flex-col align-top">
       <button
         type="button"
-        className="rounded-contract-xs border border-dt-rule px-c-8 py-0.5 font-dt-mono text-contract-caption text-dt-accent underline decoration-dotted underline-offset-2"
+        className="rounded-contract-xs border-l-2 border-dt-accent px-c-8 py-0.5 font-dt-mono text-contract-caption text-dt-ink underline decoration-dotted underline-offset-2"
         aria-expanded={open}
         aria-label={`引用溯源 ${item.law_title} ${item.article_no}`}
         onClick={() => setOpen((v) => !v)}
@@ -73,7 +75,7 @@ function CitationChip({ item }: { item: OpinionCitationItem }) {
       {open && (
         <span className="mt-c-8 block w-full max-w-xl rounded-contract-md border-l-2 border-dt-accent bg-dt-paper-raised py-c-8 pl-c-16 pr-c-12 text-left">
           <span className="flex flex-wrap items-center gap-c-8">
-            <span className="font-dt-mono text-contract-caption text-dt-accent">
+            <span className="font-dt-mono text-contract-caption text-dt-ink">
               《{item.law_title}》{item.article_no}
             </span>
             <span className={JUR_CHIP}>
@@ -113,7 +115,7 @@ function ConclusionRow({
   if (concl.insufficient) {
     return (
       <li className="rounded-contract-md border-l-2 border-warn bg-warn/10 py-c-8 pl-c-16 pr-c-12 text-contract-body font-dt-sans text-dt-ink-muted">
-        <span className="mr-c-8 inline-block rounded-contract-xs px-c-8 py-0.5 text-contract-caption font-medium text-dt-warn">
+        <span className="mr-c-8 inline-block rounded-contract-xs px-c-8 py-0.5 text-contract-caption font-medium text-dt-ink">
           证据不足
         </span>
         {concl.conclusion}
@@ -203,12 +205,9 @@ function SubHead({
   children: React.ReactNode;
   tone?: "ink" | "success" | "warn";
 }) {
-  const cls =
-    tone === "success"
-      ? "text-dt-success"
-      : tone === "warn"
-        ? "text-dt-warn"
-        : "text-dt-ink-muted";
+  // 文字统一墨色：dt-success / dt-warn 在亮纸底仅 4.23:1 / 2.75:1，不达 AA；
+  // tone 语义改由调用处的左侧状态竖条承载（见各调用点 border-l-2）。
+  const cls = "text-dt-ink";
   return <p className={`text-contract-caption font-dt-sans ${cls}`}>{children}</p>;
 }
 
@@ -415,7 +414,7 @@ export default function OpinionView({ opinion }: { opinion: OpinionResponse }) {
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-c-8 text-contract-caption font-dt-sans text-dt-warn">
+                  <p className="mt-c-8 text-contract-caption font-dt-sans text-dt-ink">
                     时效提示：{p.limitation_note}
                   </p>
                 </div>
@@ -547,15 +546,15 @@ export default function OpinionView({ opinion }: { opinion: OpinionResponse }) {
         </span>
         <span className="chip border border-line text-fg-muted">AI 生成</span>
         {(opinion.generation_mode ?? "demo_template") === "demo_template" && (
-          <span className="chip bg-warn/15 text-warn">演示生成</span>
+          <span className="chip bg-warn/15 text-dt-ink">演示生成</span>
         )}
         <span
           className={`chip ${
             opinion.nli.status === "degraded"
-              ? "bg-danger/15 text-danger"
+              ? "bg-danger/15 text-dt-ink"
               : opinion.nli.status === "pass"
-                ? "bg-ok/15 text-ok"
-                : "bg-warn/15 text-warn"
+                ? "bg-ok/15 text-dt-ink"
+                : "bg-warn/15 text-dt-ink"
           }`}
         >
           NLI：{opinion.nli.status === "pass" ? "一致" : opinion.nli.status === "degraded" ? "支撑不足·降级" : "未验证"}

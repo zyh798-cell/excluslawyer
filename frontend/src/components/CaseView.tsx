@@ -4,9 +4,9 @@ import type { CaseSearchResponse } from "@/lib/api";
 import LegalDisclaimer from "@/components/LegalDisclaimer";
 
 const RESULT_META = {
-  支持: { cls: "bg-ok/15 text-ok", bar: "bg-ok" },
-  部分支持: { cls: "bg-warn/15 text-warn", bar: "bg-warn" },
-  驳回: { cls: "bg-danger/15 text-danger", bar: "bg-danger" },
+  支持: { cls: "bg-ok/15 text-dt-ink", bar: "bg-ok" },
+  部分支持: { cls: "bg-warn/15 text-dt-ink", bar: "bg-warn" },
+  驳回: { cls: "bg-danger/15 text-dt-ink", bar: "bg-danger" },
 } as const;
 
 /**

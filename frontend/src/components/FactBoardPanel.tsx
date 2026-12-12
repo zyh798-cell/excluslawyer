@@ -15,27 +15,27 @@ import { SkeletonCard } from "@/components/Skeleton";
 
 /** 事实状态令牌（语义令牌，对齐 FactPanel 配色口径）：绿=已确认 黄=待确认/待核实 */
 const STATUS_META: Record<FactStatus, { label: string; cls: string; dot: string }> = {
-  confirmed: { label: "已确认", cls: "bg-ok/15 text-ok", dot: "bg-ok" },
-  pending: { label: "待确认", cls: "bg-warn/15 text-warn", dot: "bg-warn" },
-  to_verify: { label: "待核实", cls: "bg-warn/15 text-warn", dot: "bg-warn" },
+  confirmed: { label: "已确认", cls: "bg-ok/15 text-dt-ink", dot: "bg-ok" },
+  pending: { label: "待确认", cls: "bg-warn/15 text-dt-ink", dot: "bg-warn" },
+  to_verify: { label: "待核实", cls: "bg-warn/15 text-dt-ink", dot: "bg-warn" },
 };
 
 /** 原四分类语义徽章（沿用 FactPanel 令牌：假设紫 / 主张蓝） */
 const TYPE_BADGE: Partial<Record<FactType, { label: string; cls: string }>> = {
-  assumption: { label: "假设", cls: "bg-purple-400/15 text-purple-300" },
+  assumption: { label: "假设", cls: "bg-dt-accent/15 text-dt-ink" },
   claim: { label: "主张", cls: "bg-accent/15 text-accent-soft" },
 };
 
 const SOURCE_CLS: Record<string, string> = {
   陈述: "border border-line text-fg-subtle",
   证据: "bg-accent/15 text-accent-soft",
-  待核实: "bg-warn/15 text-warn",
+  待核实: "bg-warn/15 text-dt-ink",
 };
 
 const EV_STATUS_CLS: Record<string, string> = {
-  已提交: "bg-ok/15 text-ok",
-  待补充: "bg-warn/15 text-warn",
-  待核实: "bg-warn/15 text-warn",
+  已提交: "bg-ok/15 text-dt-ink",
+  待补充: "bg-warn/15 text-dt-ink",
+  待核实: "bg-warn/15 text-dt-ink",
 };
 
 /** 四分区小节面板（对齐 OpinionView SectionPanel 视觉：左强调条 + 编号标题） */
@@ -159,7 +159,7 @@ function EventRow({
       <p className="flex flex-wrap items-center gap-1.5 text-xs text-fg-subtle">
         <span className="font-mono">{event.date_label}</span>
         {!event.time_known && (
-          <span className="chip bg-warn/15 text-warn">时间不明</span>
+          <span className="chip bg-warn/15 text-dt-ink">时间不明</span>
         )}
         <span className={`chip ${SOURCE_CLS[event.source] ?? "border border-line"}`}>
           来源：{event.source}
@@ -346,7 +346,7 @@ export default function FactBoardPanel({
       <section className="card p-5" aria-label="案件事实板" data-testid="factboard-error">
         <h2 className="text-base font-semibold text-fg">案件事实板（四分区）</h2>
         <p
-          className="mt-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger"
+          className="mt-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-dt-ink"
           role="alert"
         >
           {error}
@@ -409,11 +409,11 @@ export default function FactBoardPanel({
       <section className="card p-5" aria-label="案件事实板">
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <h2 className="text-base font-semibold text-fg">案件事实板（四分区）</h2>
-          <span className="chip bg-ok/15 text-ok">已确认 × {board.counts.confirmed ?? 0}</span>
-          <span className="chip bg-warn/15 text-warn">待确认 × {board.counts.pending ?? 0}</span>
-          <span className="chip bg-warn/15 text-warn">待核实 × {board.counts.to_verify ?? 0}</span>
+          <span className="chip bg-ok/15 text-dt-ink">已确认 × {board.counts.confirmed ?? 0}</span>
+          <span className="chip bg-warn/15 text-dt-ink">待确认 × {board.counts.pending ?? 0}</span>
+          <span className="chip bg-warn/15 text-dt-ink">待核实 × {board.counts.to_verify ?? 0}</span>
           <span className="chip border border-line text-fg-muted">AI 生成</span>
-          <span className="chip bg-warn/15 text-warn">演示抽取</span>
+          <span className="chip bg-warn/15 text-dt-ink">演示抽取</span>
         </div>
 
         {board.demo_note && (

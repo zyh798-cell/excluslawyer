@@ -208,6 +208,12 @@ body {
   background: rgb(var(--c-accent));
   color: rgb(var(--c-accent-fg));
 }
+/* 暗色主题：--c-accent 提亮为 #5b8cff 后，白字对比度仅 3.16:1（<AA 4.5）。
+   主按钮文字在暗色下改用暗底墨色（#0e1420），对 #5b8cff = 5.83:1；
+   白字保留给亮色底。 */
+html.dark .btn-primary {
+  color: rgb(14 20 32);
+}
 .btn-primary:hover:not(:disabled) {
   filter: brightness(1.08);
 }

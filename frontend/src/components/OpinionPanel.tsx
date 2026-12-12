@@ -69,7 +69,7 @@ export default function OpinionPanel({
         <h2 className="text-contract-h1 font-dt-serif text-fg">法律意见书（五段式）</h2>
         <p
           role="alert"
-          className="mt-c-16 rounded-contract-md border-l-2 border-danger bg-danger/10 py-c-8 pl-c-16 pr-c-12 text-contract-body font-dt-sans text-danger"
+          className="mt-c-16 rounded-contract-md border-l-2 border-danger bg-danger/10 py-c-8 pl-c-16 pr-c-12 text-contract-body font-dt-sans text-dt-ink"
         >
           {error}
         </p>
@@ -93,7 +93,7 @@ export default function OpinionPanel({
         <h2 className="text-contract-h1 font-dt-serif text-fg">法律意见书（五段式）</h2>
         <p className="mt-c-8 text-contract-body font-dt-sans text-dt-ink-muted">
           尚未生成意见书。点击上方「生成法律意见书」，按固定五段输出：
-          <span className="text-dt-accent">事实认定 / 法律适用 / 风险等级 / 行动建议 / 限制提示</span>
+          <span className="text-dt-ink">事实认定 / 法律适用 / 风险等级 / 行动建议 / 限制提示</span>
           。
         </p>
         {onGenerate && (

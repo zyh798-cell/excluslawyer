@@ -51,7 +51,7 @@ export default function ProductBar({
               aria-label={`法域：${JURISDICTION_LABELS[code]}`}
               className={`min-h-[44px] rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
                 jurisdiction === code
-                  ? "border-transparent text-accent-fg"
+                  ? "border-transparent text-accent-fg dark:text-[rgb(14,20,32)]"
                   : "border-line text-fg-muted hover:text-fg"
               }`}
               style={

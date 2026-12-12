@@ -70,7 +70,7 @@ export default function ByokSettings({ onChange }: { onChange: (cfg: ByokConfig)
           <span className="sr-only">展开或收起 </span>
           BYOK 设置（Key 只存本地浏览器）
         </span>
-        <span className={`chip ${cfg.apiKey ? "bg-ok/15 text-ok" : "bg-surface-hover text-fg-muted"}`}>
+        <span className={`chip ${cfg.apiKey ? "bg-ok/15 text-dt-ink" : "bg-surface-hover text-fg-muted"}`}>
           {cfg.apiKey ? "已配置 · 前端直连" : "未配置 · 演示模式"}
         </span>
       </button>

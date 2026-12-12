@@ -494,7 +494,7 @@ export default function Home() {
                   <span className="chip bg-accent/15 text-accent-soft">状态机 · {graph.status}</span>
                   <span className="chip border border-line text-fg-muted">置信度 {(graph.confidence * 100).toFixed(0)}%</span>
                   {graph.nli && (
-                    <span className={`chip ${graph.nli.status === "degraded" ? "bg-danger/15 text-danger" : "bg-ok/15 text-ok"}`}>
+                    <span className={`chip ${graph.nli.status === "degraded" ? "bg-danger/15 text-dt-ink" : "bg-ok/15 text-dt-ink"}`}>
                       NLI：{graph.nli.status}
                     </span>
                   )}
@@ -533,7 +533,7 @@ export default function Home() {
 
                 {graph.adversarial_notes && (
                   <div className="mt-3 rounded-lg border border-danger/30 bg-danger/5 p-3">
-                    <p className="text-xs font-semibold text-danger">对方律师视角</p>
+                    <p className="text-xs font-semibold text-dt-ink">对方律师视角</p>
                     <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-fg-muted">{graph.adversarial_notes}</p>
                   </div>
                 )}
@@ -541,7 +541,7 @@ export default function Home() {
                 {/* 人工裁决（interrupt 恢复） */}
                 {graph.interrupted && (
                   <div className="mt-4 rounded-lg border border-warn/50 bg-warn/10 p-3" role="alertdialog" aria-label="NLI 降级人工裁决">
-                    <p className="text-sm font-medium text-warn">
+                    <p className="text-sm font-medium text-dt-ink">
                       NLI 校验降级，已挂起等待人工裁决（thread：{graph.thread_id}）
                     </p>
                     <div className="mt-2 flex gap-2">
@@ -568,10 +568,10 @@ export default function Home() {
                   <span
                     className={`chip ${
                       result.nli.status === "degraded"
-                        ? "bg-danger/15 text-danger"
+                        ? "bg-danger/15 text-dt-ink"
                         : result.nli.status === "pass"
-                          ? "bg-ok/15 text-ok"
-                          : "bg-warn/15 text-warn"
+                          ? "bg-ok/15 text-dt-ink"
+                          : "bg-warn/15 text-dt-ink"
                     }`}
                   >
                     NLI：
@@ -621,21 +621,21 @@ export default function Home() {
                 <div className="mt-5 flex items-center gap-2 border-t border-line pt-4">
                   <span className="text-xs text-fg-subtle">这条回答对你有帮助吗？</span>
                   <button
-                    className="btn btn-ghost px-3 py-1.5 text-xs hover:text-ok"
+                    className="btn btn-ghost px-3 py-1.5 text-xs hover:text-dt-danger"
                     onClick={() => onFeedback("useful")}
                     aria-label="标记回答有用"
                   >
                     <ThumbsUp size={13} aria-hidden /> 有用
                   </button>
                   <button
-                    className="btn btn-ghost px-3 py-1.5 text-xs hover:text-danger"
+                    className="btn btn-ghost px-3 py-1.5 text-xs hover:text-dt-danger"
                     onClick={() => onFeedback("wrong")}
                     aria-label="标记回答有误"
                   >
                     <ThumbsDown size={13} aria-hidden /> 有误
                   </button>
                   <button
-                    className="btn btn-ghost px-3 py-1.5 text-xs hover:text-warn"
+                    className="btn btn-ghost px-3 py-1.5 text-xs hover:text-dt-danger"
                     onClick={() => onFeedback("outdated")}
                     aria-label="标记引用过时"
                   >
@@ -719,7 +719,7 @@ export default function Home() {
         {mode === "tools" && <ToolboxView />}
 
         {error && (
-          <p className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">
+          <p className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-dt-ink" role="alert">
             {error}
           </p>
         )}

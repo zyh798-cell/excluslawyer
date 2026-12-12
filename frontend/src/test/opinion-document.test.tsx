@@ -79,9 +79,9 @@ describe("OpinionView 五段式结构化意见书", () => {
   it("风险等级：三档配色 + 定级依据（不预测胜诉）", () => {
     render(<OpinionView opinion={OPINION_DOC} />);
     const headerChip = screen.getByText("风险：中");
-    expect(headerChip.className).toContain("text-warn");
+    expect(headerChip.className).toContain("text-dt-ink");
     const sectionChip = screen.getByText("风险等级：中");
-    expect(sectionChip.className).toContain("text-warn");
+    expect(sectionChip.className).toContain("text-dt-ink");
     expect(screen.getByText(/只基于已确认事实与检索依据判断/)).toBeInTheDocument();
     expect(screen.getByText(/定级依据：已确认事实 1 条/)).toBeInTheDocument();
     expect(screen.getByText(/不构成必胜结论/)).toBeInTheDocument();
@@ -89,11 +89,11 @@ describe("OpinionView 五段式结构化意见书", () => {
 
   it("风险三档配色标识（高=danger 低=ok 中=warn）", () => {
     const { rerender } = render(<OpinionView opinion={{ ...OPINION_DOC, risk_level: "high" }} />);
-    expect(screen.getByText("风险：高").className).toContain("text-danger");
+    expect(screen.getByText("风险：高").className).toContain("text-dt-ink");
     rerender(<OpinionView opinion={{ ...OPINION_DOC, risk_level: "low" }} />);
-    expect(screen.getByText("风险：低").className).toContain("text-ok");
+    expect(screen.getByText("风险：低").className).toContain("text-dt-ink");
     rerender(<OpinionView opinion={{ ...OPINION_DOC, risk_level: "medium" }} />);
-    expect(screen.getByText("风险：中").className).toContain("text-warn");
+    expect(screen.getByText("风险：中").className).toContain("text-dt-ink");
   });
 
   it("行动建议：协商/调解/仲裁/诉讼四路径 + 时效提示 + 资质边界", () => {

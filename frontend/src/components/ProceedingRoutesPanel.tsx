@@ -24,9 +24,9 @@ import { SkeletonCard } from "@/components/Skeleton";
  */
 
 const STATUS_META: Record<ProceedingRouteStatus, { label: string; cls: string; dot: string }> = {
-  available: { label: "可走", cls: "bg-ok/15 text-ok", dot: "bg-ok" },
-  needs_verify: { label: "待核实", cls: "bg-warn/15 text-warn", dot: "bg-warn" },
-  not_recommended: { label: "不推荐", cls: "bg-danger/15 text-danger", dot: "bg-danger" },
+  available: { label: "可走", cls: "bg-ok/15 text-dt-ink", dot: "bg-ok" },
+  needs_verify: { label: "待核实", cls: "bg-warn/15 text-dt-ink", dot: "bg-warn" },
+  not_recommended: { label: "不推荐", cls: "bg-danger/15 text-dt-ink", dot: "bg-danger" },
 };
 
 /** 单条时效/期限：挂官源法条（verified）可展开溯源；未挂上标「待核实，未挂法条」。 */
@@ -42,7 +42,7 @@ function PeriodRow({
     return (
       <li className="rounded-lg border border-warn/30 bg-warn/5 px-3 py-2">
         <p className="flex flex-wrap items-center gap-1.5 text-xs leading-6 text-fg-muted">
-          <span className="chip bg-warn/15 text-warn">待核实</span>
+          <span className="chip bg-warn/15 text-dt-ink">待核实</span>
           <span className="font-medium text-fg">{period.period_type || "期限"}</span>
           {period.statute_ref && <span className="text-fg-subtle">· {period.statute_ref}</span>}
           {period.duration && <span className="text-fg-subtle">· {period.duration}</span>}
@@ -57,7 +57,7 @@ function PeriodRow({
   return (
     <li className="rounded-lg border border-line bg-surface-sunken/40 px-3 py-2">
       <div className="flex flex-wrap items-center gap-1.5 text-xs leading-6 text-fg-muted">
-        <span className="chip bg-ok/15 text-ok">已挂法条</span>
+        <span className="chip bg-ok/15 text-dt-ink">已挂法条</span>
         <span className="font-medium text-fg">{period.period_type || "期限"}</span>
         {period.duration && <span className="text-fg-subtle">· {period.duration}</span>}
         {c && (
@@ -219,7 +219,7 @@ export default function ProceedingRoutesPanel({
       <section className="card p-5" aria-label="程序路径指引" data-testid="proceeding-error">
         <h2 className="text-base font-semibold text-fg">程序路径指引</h2>
         <p
-          className="mt-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger"
+          className="mt-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-dt-ink"
           role="alert"
         >
           {error}
@@ -282,7 +282,7 @@ export default function ProceedingRoutesPanel({
           <span className="chip border border-line text-fg-muted">
             路径 × {guidance.routes.length}
           </span>
-          {guidance.demo_note && <span className="chip bg-warn/15 text-warn">规则生成</span>}
+          {guidance.demo_note && <span className="chip bg-warn/15 text-dt-ink">规则生成</span>}
         </div>
 
         {guidance.demo_note && (
@@ -294,7 +294,7 @@ export default function ProceedingRoutesPanel({
         {/* 缺失前置条件（需先满足才能走对应路径） */}
         {guidance.blocked_prerequisites.length > 0 && (
           <div className="mb-4 rounded-lg border border-danger/30 bg-danger/5 p-3">
-            <p className="text-xs font-semibold text-danger">前置条件缺失（需先满足）</p>
+            <p className="text-xs font-semibold text-dt-ink">前置条件缺失（需先满足）</p>
             <ul className="mt-1.5 space-y-1">
               {guidance.blocked_prerequisites.map((b, i) => (
                 <li key={i} className="text-xs leading-5 text-fg-muted">· {b}</li>

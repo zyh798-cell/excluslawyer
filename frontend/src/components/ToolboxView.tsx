@@ -170,7 +170,7 @@ export default function ToolboxView() {
             </table>
             <p className="mt-2 text-xs text-fg-muted">公式：{calcResult.formula}</p>
             {calcResult.caveats.length > 0 && (
-              <ul className="mt-1.5 space-y-0.5 text-xs text-warn">
+              <ul className="mt-1.5 space-y-0.5 text-xs text-dt-ink">
                 {calcResult.caveats.map((c, i) => (
                   <li key={i}>· {c}</li>
                 ))}
@@ -223,7 +223,7 @@ export default function ToolboxView() {
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-xs leading-5 text-warn">要点：{cmpResult.takeaway}</p>
+            <p className="mt-3 text-xs leading-5 text-dt-ink">要点：{cmpResult.takeaway}</p>
             <p className="mt-1 text-xs text-fg-subtle">{cmpResult.disclaimer}</p>
             <LegalDisclaimer className="mt-2" />
           </div>

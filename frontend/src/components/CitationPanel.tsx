@@ -5,9 +5,9 @@ import type { Citation, EffectiveStatus } from "@/lib/api";
 import LegalDisclaimer from "@/components/LegalDisclaimer";
 
 const STATUS_META: Record<EffectiveStatus, { label: string; cls: string }> = {
-  effective: { label: "现行有效", cls: "bg-ok/15 text-ok" },
-  amended: { label: "已修订", cls: "bg-warn/15 text-warn" },
-  repealed: { label: "已废止", cls: "bg-danger/15 text-danger" },
+  effective: { label: "现行有效", cls: "bg-ok/15 text-dt-ink" },
+  amended: { label: "已修订", cls: "bg-warn/15 text-dt-ink" },
+  repealed: { label: "已废止", cls: "bg-danger/15 text-dt-ink" },
   unknown: { label: "时效未知", cls: "bg-surface-hover text-fg-muted" },
 };
 
@@ -69,7 +69,7 @@ export default function CitationPanel({ citations }: { citations: Citation[] }) 
                   </div>
                 </dl>
                 {c.amended_history.length > 0 && (
-                  <div className="mt-2 text-xs text-warn">
+                  <div className="mt-2 text-xs text-dt-ink">
                     修订历史：{c.amended_history.join("；")}
                   </div>
                 )}

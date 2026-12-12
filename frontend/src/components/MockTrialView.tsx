@@ -56,25 +56,25 @@ const PHASE_LABEL: Record<string, string> = {
 };
 
 const SUPPORT_META: Record<TrialClaimSupport, { label: string; cls: string }> = {
-  supported: { label: "充分", cls: "bg-ok/15 text-ok" },
-  partial: { label: "偏弱", cls: "bg-warn/15 text-warn" },
-  insufficient: { label: "证据不足", cls: "bg-danger/15 text-danger" },
+  supported: { label: "充分", cls: "bg-ok/15 text-dt-ink" },
+  partial: { label: "偏弱", cls: "bg-warn/15 text-dt-ink" },
+  insufficient: { label: "证据不足", cls: "bg-danger/15 text-dt-ink" },
 };
 
 const STRENGTH_LABEL: Record<string, string> = { strong: "强", medium: "中", weak: "弱" };
 const MATCH_LABEL: Record<string, string> = { strong: "充分匹配", partial: "部分匹配", weak: "匹配不足" };
 
 const LIMIT_META: Record<string, { label: string; cls: string }> = {
-  safe: { label: "时效安全", cls: "bg-ok/15 text-ok" },
-  warning: { label: "时效临界", cls: "bg-warn/15 text-warn" },
-  expired: { label: "时效届满", cls: "bg-danger/15 text-danger" },
+  safe: { label: "时效安全", cls: "bg-ok/15 text-dt-ink" },
+  warning: { label: "时效临界", cls: "bg-warn/15 text-dt-ink" },
+  expired: { label: "时效届满", cls: "bg-danger/15 text-dt-ink" },
   unknown: { label: "时效未明", cls: "border border-line text-fg-muted" },
 };
 
 const DECISION_CLS: Record<string, string> = {
-  支持: "bg-ok/15 text-ok",
-  部分支持: "bg-warn/15 text-warn",
-  驳回: "bg-danger/15 text-danger",
+  支持: "bg-ok/15 text-dt-ink",
+  部分支持: "bg-warn/15 text-dt-ink",
+  驳回: "bg-danger/15 text-dt-ink",
 };
 
 const TURN_META: Record<TrialTurn["role"], { label: string; cls: string; icon: typeof User }> = {
@@ -414,7 +414,7 @@ export default function MockTrialView() {
             <span className="chip bg-accent/15 text-accent-soft">
               阶段：{PHASE_LABEL[resp.phase] ?? resp.phase}
             </span>
-            <span className={`chip ${awaiting ? "bg-warn/15 text-warn" : "bg-ok/15 text-ok"}`}>
+            <span className={`chip ${awaiting ? "bg-warn/15 text-dt-ink" : "bg-ok/15 text-dt-ink"}`}>
               {awaiting ? "等待输入" : resp.status === "done" ? "审理终结" : resp.status}
             </span>
             <span className="chip border border-line text-fg-muted">会话 {resp.session_id}</span>
@@ -452,7 +452,7 @@ export default function MockTrialView() {
         <section className="card p-5" aria-label="诉状面板">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-semibold text-fg">诉状与主张（含对方律师视角）</h2>
-            <span className={`chip ${complaint.grounded ? "bg-ok/15 text-ok" : "bg-danger/15 text-danger"}`}>
+            <span className={`chip ${complaint.grounded ? "bg-ok/15 text-dt-ink" : "bg-danger/15 text-dt-ink"}`}>
               {complaint.grounded ? "有法条依据" : "全部证据不足"}
             </span>
             <span className="chip border border-line text-fg-muted">当事人：{complaint.party}</span>
@@ -471,7 +471,7 @@ export default function MockTrialView() {
                 <CitationInline citations={cl.citations} />
                 {cl.holes.length > 0 && (
                   <div className="mt-2">
-                    <p className="text-xs font-medium text-danger">对方律师 · 事实漏洞</p>
+                    <p className="text-xs font-medium text-dt-ink">对方律师 · 事实漏洞</p>
                     <ul className="mt-1 space-y-0.5">
                       {cl.holes.map((h, j) => (
                         <li key={j} className="text-xs leading-5 text-fg-muted">
@@ -483,7 +483,7 @@ export default function MockTrialView() {
                 )}
                 {cl.risks.length > 0 && (
                   <div className="mt-2">
-                    <p className="text-xs font-medium text-warn">法律风险</p>
+                    <p className="text-xs font-medium text-dt-ink">法律风险</p>
                     <ul className="mt-1 space-y-0.5">
                       {cl.risks.map((r, j) => (
                         <li key={j} className="text-xs leading-5 text-fg-muted">
@@ -498,7 +498,7 @@ export default function MockTrialView() {
           </div>
 
           <div className="mt-4 rounded-xl border border-danger/30 bg-danger/5 p-3.5">
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-danger">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-dt-ink">
               <Swords size={13} aria-hidden /> 对方律师视角（双视角对抗）
             </p>
             <p className="mt-1.5 whitespace-pre-wrap text-xs leading-6 text-fg-muted">
@@ -522,10 +522,10 @@ export default function MockTrialView() {
                   <span
                     className={`chip ${
                       r.probative_strength === "strong"
-                        ? "bg-ok/15 text-ok"
+                        ? "bg-ok/15 text-dt-ink"
                         : r.probative_strength === "medium"
-                          ? "bg-warn/15 text-warn"
-                          : "bg-danger/15 text-danger"
+                          ? "bg-warn/15 text-dt-ink"
+                          : "bg-danger/15 text-dt-ink"
                     }`}
                   >
                     证明力 {STRENGTH_LABEL[r.probative_strength] ?? r.probative_strength}
@@ -541,7 +541,7 @@ export default function MockTrialView() {
                 {r.defects.length > 0 && (
                   <ul className="mt-1.5 space-y-0.5">
                     {r.defects.map((d, j) => (
-                      <li key={j} className="text-xs leading-5 text-danger">
+                      <li key={j} className="text-xs leading-5 text-dt-ink">
                         ⚠ {d}
                       </li>
                     ))}
@@ -587,7 +587,7 @@ export default function MockTrialView() {
 
           {awaiting && resp?.phase === "human_confirm" && (
             <div className="mt-4 rounded-lg border border-warn/50 bg-warn/10 p-3" role="alertdialog" aria-label="时效风险人工确认">
-              <p className="flex items-center gap-1.5 text-sm font-medium text-warn">
+              <p className="flex items-center gap-1.5 text-sm font-medium text-dt-ink">
                 <ShieldAlert size={15} aria-hidden /> {resp.pending || "时效风险过高，是否继续审理？"}
               </p>
               <div className="mt-2 flex gap-2">
@@ -714,7 +714,7 @@ export default function MockTrialView() {
       {/* 证据不足 / 拒答终态 */}
       {resp && (resp.status === "insufficient_evidence" || resp.status === "refused") && !verdict && (
         <section className="card p-5" aria-label="审理终结">
-          <p className="flex items-center gap-2 text-sm font-medium text-danger">
+          <p className="flex items-center gap-2 text-sm font-medium text-dt-ink">
             <ShieldAlert size={16} aria-hidden />
             {resp.status === "refused"
               ? "立案被拒：输入包含不安全内容（注入检测拦截）。"
@@ -725,7 +725,7 @@ export default function MockTrialView() {
       )}
 
       {error && (
-        <p className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">
+        <p className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-dt-ink" role="alert">
           {error}
         </p>
       )}
@@ -738,7 +738,7 @@ function LimitationCard({ limitation }: { limitation: LimitationRisk }) {
   return (
     <div className="mt-4 rounded-xl border border-warn/40 bg-warn/10 p-3.5" aria-label="时效联动">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-xs font-semibold text-warn">时效联动（诉讼时效计算器）</p>
+        <p className="text-xs font-semibold text-dt-ink">时效联动（诉讼时效计算器）</p>
         <span className={`chip ${meta.cls}`}>{meta.label}</span>
         {limitation.key_date && <span className="chip border border-line text-fg-subtle">起算 {limitation.key_date}</span>}
         {limitation.deadline && <span className="chip border border-line text-fg-subtle">届满 {limitation.deadline}</span>}
@@ -830,7 +830,7 @@ function VerdictCard({ verdict, onExport }: { verdict: TrialVerdict; onExport: (
   return (
     <section className="card-strong card p-5" aria-label="模拟裁判结果">
       {/* 强制前置免责 */}
-      <p className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">
+      <p className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm font-semibold text-dt-ink">
         {verdict.disclaimer || TRIAL_DISCLAIMER}
       </p>
 
@@ -873,7 +873,7 @@ function VerdictCard({ verdict, onExport }: { verdict: TrialVerdict; onExport: (
 
       {verdict.risk_notes.length > 0 && (
         <div className="mt-4 rounded-lg border border-warn/40 bg-warn/10 p-3">
-          <p className="text-xs font-semibold text-warn">风险提示</p>
+          <p className="text-xs font-semibold text-dt-ink">风险提示</p>
           <ul className="mt-1 space-y-0.5">
             {verdict.risk_notes.map((n, i) => (
               <li key={i} className="text-xs leading-5 text-fg-muted">

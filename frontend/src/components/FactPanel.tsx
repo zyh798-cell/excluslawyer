@@ -3,11 +3,12 @@
 import type { FactSet, FactType } from "@/lib/api";
 
 const FACT_META: Record<FactType, { label: string; cls: string; dot: string }> = {
-  confirmed: { label: "已确认", cls: "bg-ok/15 text-ok", dot: "bg-ok" },
-  to_verify: { label: "待核实", cls: "bg-warn/15 text-warn", dot: "bg-warn" },
-  /* 假设：原游离紫色（Tailwind 默认色，不随主题）迁到契约色 dt-accent（低透明度底 + 同色文字，保持"高亮"语义）。
+  confirmed: { label: "已确认", cls: "bg-ok/15 text-dt-ink", dot: "bg-ok" },
+  to_verify: { label: "待核实", cls: "bg-warn/15 text-dt-ink", dot: "bg-warn" },
+  /* 假设：原游离紫色（Tailwind 默认色，不随主题）迁到契约色 dt-accent 作为「高亮」语义载体。
+     文字改 text-dt-ink（亮纸底 dt-accent 仅 2.30:1，不达 AA）；颜色只保留在低透明底 + 圆点。
      与「主张」的蓝色 --c-accent 区分：dt-accent 为编辑金 #C8861A。 */
-  assumption: { label: "假设", cls: "bg-dt-accent/15 text-dt-accent", dot: "bg-dt-accent" },
+  assumption: { label: "假设", cls: "bg-dt-accent/15 text-dt-ink", dot: "bg-dt-accent" },
   claim: { label: "主张", cls: "bg-accent/15 text-accent-soft", dot: "bg-accent" },
 };
 
