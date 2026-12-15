@@ -44,10 +44,10 @@ function PeriodRow({
         <p className="flex flex-wrap items-center gap-1.5 text-xs leading-6 text-fg-muted">
           <span className="chip bg-warn/15 text-dt-ink">待核实</span>
           <span className="font-medium text-fg">{period.period_type || "期限"}</span>
-          {period.statute_ref && <span className="text-fg-subtle">· {period.statute_ref}</span>}
-          {period.duration && <span className="text-fg-subtle">· {period.duration}</span>}
+          {period.statute_ref && <span className="text-fg-muted">· {period.statute_ref}</span>}
+          {period.duration && <span className="text-fg-muted">· {period.duration}</span>}
         </p>
-        <p className="mt-1 text-[11px] leading-5 text-fg-subtle">
+        <p className="mt-1 text-[11px] leading-5 text-fg-muted">
           该期限未挂上现行有效官源法条，仅供参考，使用前请核实。
         </p>
       </li>

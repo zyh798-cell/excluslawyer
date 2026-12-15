@@ -174,7 +174,7 @@ function SectionPanel({
       data-always-open={alwaysOpen ? "true" : undefined}
     >
       <div className="flex items-baseline gap-c-12">
-        <span aria-hidden className="font-dt-mono text-contract-caption text-dt-accent uppercase">
+        <span aria-hidden className="font-dt-mono text-contract-caption text-dt-ink uppercase">
           {num}
         </span>
         <h3 className={`text-contract-h2 font-dt-serif ${head}`}>{title}</h3>
@@ -492,7 +492,7 @@ export default function OpinionView({ opinion }: { opinion: OpinionResponse }) {
         {legacySections.map((s, i) => (
           <div key={i}>
             <div className="flex items-baseline gap-c-12">
-              <span aria-hidden className="font-dt-mono text-contract-caption text-dt-accent uppercase">
+              <span aria-hidden className="font-dt-mono text-contract-caption text-dt-ink uppercase">
                 {String(i + 1).padStart(2, "0")}
               </span>
               <h3 className="text-contract-h2 font-dt-serif text-dt-ink">{s.title}</h3>
@@ -539,7 +539,7 @@ export default function OpinionView({ opinion }: { opinion: OpinionResponse }) {
       <div className="flex flex-wrap items-center gap-c-8 pb-c-16">
         <h2 className="text-contract-h1 font-dt-serif text-fg">法律意见书（五段式）</h2>
         <span className={`${RISK_LABEL} ${risk.cls}`}>{risk.label}</span>
-        <span className="chip bg-accent/15 text-accent-soft">
+        <span className="chip bg-accent/15 text-dt-ink">
           {opinion.generation_mode === "server_llm" || opinion.mode === "server"
             ? "LLM 生成"
             : "模板组装（无 LLM）"}

@@ -2,10 +2,14 @@
  * 可重复对比度审计脚本（WCAG AA）。
  *
  * 用法：
+ *   # 直达路由（页面加载即采集）
  *   node scripts/contrast-audit.mjs <baseUrl> <page1> [page2 ...] [--theme light|dark]
  *   例：
- *   node scripts/contrast-audit.mjs http://127.0.0.1:3101 / /demo --theme light
- *   node scripts/contrast-audit.mjs http://127.0.0.1:3101 / /demo --theme dark
+ *   node scripts/contrast-audit.mjs http://127.0.0.1:3000 / /demo --theme light
+ *
+ *   # 需点击驱动才能到达的状态路由（意见书视图 / 事实面板）
+ *   node scripts/contrast-audit.mjs <baseUrl> --driven [--theme light|dark]
+ *   路由清单见下方 DRIVEN_ROUTES 数组（改路由只改这里）。
  *
  * 职责：对指定页面逐文本元素取 computed color / font-size / font-weight，
  * 向上追溯有效背景色，按 WCAG 公式算对比度。
@@ -18,15 +22,79 @@
  */
 import { chromium } from "playwright-core";
 
+/**
+ * 需「加载入口 → 点击进入状态」才能采集的视图路由。
+ * 意见书视图（OpinionView + 条文号）与事实面板（FactPanel 三档 chip）
+ * 都在首页 `/` 的法律咨询模式下、由「生成法律意见书」触发，无独立 URL。
+ */
+const DRIVEN_ROUTES = [
+  {
+    name: "意见书视图（五段式正文 + 条文号）",
+    url: "/",
+    steps: [
+      { action: "fill", selector: 'textarea[aria-label="法律问题描述"]', value: "公司拖欠我三个月工资，我打算离职并索赔，法律上怎么处理？" },
+      { action: "click", selector: 'button[aria-label="生成法律意见书"]' },
+      { action: "waitText", text: "事实认定", timeout: 60000 },
+    ],
+  },
+  {
+    name: "事实面板（三档 chip）",
+    url: "/",
+    steps: [
+      { action: "fill", selector: 'textarea[aria-label="法律问题描述"]', value: "公司拖欠我三个月工资，我打算离职并索赔，法律上怎么处理？" },
+      { action: "click", selector: 'button[aria-label="生成法律意见书"]' },
+      { action: "waitText", text: "事实认定", timeout: 60000 },
+    ],
+  },
+];
+
 const argv = process.argv.slice(2);
-const themeIdx = argv.indexOf("--theme");
-const theme = themeIdx >= 0 ? argv[themeIdx + 1] : "light";
-const rest = argv.filter((a, i) => a !== "--theme" && argv[i - 1] !== "--theme");
+function flag(name) {
+  const i = argv.indexOf(name);
+  return { i, v: i >= 0 ? argv[i + 1] : null };
+}
+const themeFlag = flag("--theme");
+const theme = themeFlag.v || "light";
+const driven = flag("--driven").i >= 0;
+const rest = argv.filter(
+  (a, i) => a !== "--theme" && argv[i - 1] !== "--theme" && a !== "--driven" && argv[i - 1] !== "--driven"
+);
 const baseUrl = rest[0];
-const pages = rest.slice(1);
-if (!baseUrl || pages.length === 0) {
+if (!baseUrl || (!driven && rest.length < 2)) {
   console.error("usage: node contrast-audit.mjs <baseUrl> <page> [page ...] [--theme light|dark]");
+  console.error("    or node contrast-audit.mjs <baseUrl> --driven [--theme light|dark]");
   process.exit(2);
+}
+
+function describeSteps(steps) {
+  if (!steps) return "直达";
+  const parts = [];
+  let fill = 0, click = 0, wait = 0;
+  for (const s of steps) {
+    if (s.action === "fill") fill++;
+    else if (s.action === "click") click++;
+    else if (s.action === "waitText" || s.action === "wait") wait++;
+  }
+  if (fill) parts.push(`填 ${fill}`);
+  if (click) parts.push(`点 ${click}`);
+  if (wait) parts.push(`等待 ${wait}`);
+  return "点击驱动（" + parts.join(" + ") + "）";
+}
+
+async function applySteps(page, steps) {
+  for (const s of steps) {
+    if (s.action === "fill") {
+      await page.fill(s.selector, s.value);
+    } else if (s.action === "click") {
+      await page.click(s.selector);
+    } else if (s.action === "waitText") {
+      await page.waitForSelector(`text=${s.text}`, { timeout: s.timeout || 30000 });
+    } else if (s.action === "wait") {
+      await page.waitForSelector(s.selector, { timeout: s.timeout || 30000 });
+    } else {
+      throw new Error("未知 step action: " + s.action);
+    }
+  }
 }
 
 const probe = () => {
@@ -142,18 +210,32 @@ if (theme === "dark") {
     document.documentElement.classList.add("dark");
   });
 }
+
+const routes = driven
+  ? DRIVEN_ROUTES.map((r) => ({ name: r.name, via: describeSteps(r.steps), page: r.url, steps: r.steps }))
+  : rest.slice(1).map((p) => ({ name: p, via: "直达", page: p, steps: null }));
+
 let grandViolations = 0;
 const report = [];
-for (const page of pages) {
+for (const route of routes) {
   const p = await ctx.newPage();
-  await p.goto(`${baseUrl}${page}`, { waitUntil: "networkidle" });
+  await p.goto(`${baseUrl}${route.page}`, { waitUntil: "networkidle" });
+  if (route.steps) await applySteps(p, route.steps);
   await p.waitForTimeout(400);
   const rows = await p.evaluate(probe);
   const violations = rows.filter((r) => !r.pass);
   grandViolations += violations.length;
-  report.push({ page, theme, totalTextElements: rows.length, violations: violations.length, failing: violations });
+  report.push({
+    name: route.name,
+    via: route.via,
+    page: route.page,
+    theme,
+    totalTextElements: rows.length,
+    violations: violations.length,
+    failing: violations,
+  });
   await p.close();
 }
 await b.close();
 
-console.log(JSON.stringify({ theme, baseUrl, totalViolations: grandViolations, report }, null, 2));
+console.log(JSON.stringify({ theme, baseUrl, driven, totalViolations: grandViolations, report }, null, 2));
