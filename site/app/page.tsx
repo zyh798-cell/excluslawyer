@@ -93,7 +93,7 @@ export default function Home() {
         {/* 首屏 */}
         <section className="mx-auto max-w-[1120px] px-c-24 pt-c-64">
           <p className="font-dt-mono text-contract-caption uppercase tracking-[0.08em] text-dt-ink-muted">
-            MULTI-JURISDICTION LEGAL REASONING · v0.1.0
+            MULTI-JURISDICTION LEGAL REASONING · v0.1.2
           </p>
           <h1 className="mt-c-24 font-dt-serif text-contract-display text-dt-ink">
             不止检索条文。
