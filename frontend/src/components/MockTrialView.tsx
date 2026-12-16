@@ -740,14 +740,14 @@ function LimitationCard({ limitation }: { limitation: LimitationRisk }) {
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-xs font-semibold text-dt-ink">时效联动（诉讼时效计算器）</p>
         <span className={`chip ${meta.cls}`}>{meta.label}</span>
-        {limitation.key_date && <span className="chip border border-line text-fg-subtle">起算 {limitation.key_date}</span>}
-        {limitation.deadline && <span className="chip border border-line text-fg-subtle">届满 {limitation.deadline}</span>}
+        {limitation.key_date && <span className="chip border border-line text-fg-muted">起算 {limitation.key_date}</span>}
+        {limitation.deadline && <span className="chip border border-line text-fg-muted">届满 {limitation.deadline}</span>}
       </div>
       <p className="mt-1.5 text-xs leading-5 text-fg-muted">{limitation.summary}</p>
       {limitation.calc_items?.length > 0 && (
         <ul className="mt-1.5 space-y-0.5">
           {limitation.calc_items.map((it, i) => (
-            <li key={i} className="text-xs leading-5 text-fg-subtle">
+            <li key={i} className="text-xs leading-5 text-fg-muted">
               · {it.label}
               {it.amount != null ? `：${it.amount}` : ""}
               {it.note ? `（${it.note}）` : ""}
