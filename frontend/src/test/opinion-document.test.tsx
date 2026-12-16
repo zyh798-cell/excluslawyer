@@ -130,10 +130,10 @@ describe("OpinionView 五段式结构化意见书", () => {
     expect(screen.getAllByText(/本工具仅为法律信息研究与推演工具/).length).toBeGreaterThanOrEqual(2);
   });
 
-  it("头部口径徽章：AI 生成 / 模板组装 / 演示生成 / NLI 状态", () => {
+  it("头部口径徽章：AI 生成 / 模板模式 / 演示生成 / NLI 状态", () => {
     render(<OpinionView opinion={OPINION_DOC} />);
     expect(screen.getByText("AI 生成")).toBeInTheDocument();
-    expect(screen.getByText("模板组装（无 LLM）")).toBeInTheDocument();
+    expect(screen.getByText("模板模式 · 未调用大模型")).toBeInTheDocument();
     expect(screen.getByText("演示生成")).toBeInTheDocument();
     expect(screen.getByText(/NLI：一致/)).toBeInTheDocument();
     expect(screen.getByText(/演示生成：未配置服务端 LLM/)).toBeInTheDocument();

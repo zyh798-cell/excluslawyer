@@ -542,7 +542,7 @@ export default function OpinionView({ opinion }: { opinion: OpinionResponse }) {
         <span className="chip bg-accent/15 text-dt-ink">
           {opinion.generation_mode === "server_llm" || opinion.mode === "server"
             ? "LLM 生成"
-            : "模板组装（无 LLM）"}
+            : "模板模式 · 未调用大模型"}
         </span>
         <span className="chip border border-line text-fg-muted">AI 生成</span>
         {(opinion.generation_mode ?? "demo_template") === "demo_template" && (
