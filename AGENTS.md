@@ -9,6 +9,7 @@
 - `type` 取值：`feat` / `fix` / `docs` / `test` / `refactor` / `chore` / `ci`。
 - 示例：`fix: 用户提问不再被抽取为待核实事实`。
 - 正文与发行说明同样使用中文。
+- **指令中给出字面 commit message 时逐字照抄，不得改写或翻译。**
 - **本仓库不存在"英文提交"规则**。历史中文提交不改写；不要以任何全局约定为由把提交信息改成英文。
 
 ## 颜色 token 契约
@@ -26,6 +27,12 @@
 - 若确需彩色文字，须达到大字阈值（≥18.66px 粗体 或 ≥24px 常规，3:1），否则视为不合规。
 - v0.1.1 已修复 `frontend/src` 全部 58 处历史不合规项：文字改 `text-dt-ink`/`text-fg`，状态色只保留竖条/边框/圆点/底色；逐处前后对比度见 `docs/a11y-accent-warn.md`。
 - 复测用仓库自带脚本：`node frontend/scripts/contrast-audit.mjs <baseUrl> <page...> [--theme light|dark]`（前端构建后由 `next start` 提供页面）。
+- 加 `--driven` 会真实点击「生成法律意见书」并等 `[data-testid="opinion-result"]`。
+  该路径打后端 `/api/opinion`，**前端必须跑在 3000 端口**（后端 `cors_origins` 白名单只有 3000，
+  其他端口预检 400 → 意见书不渲染 → 等待超时 → 脚本 `exit 1`）。脚本会在非 3000 端口时打印该警告。
+  生成走后端模板路径，**不依赖 LLM Key**（`opinion_service.py` 先无条件跑 `_template_sections`，
+  仅当 `LLMConfig.from_settings().available` 才用 LLM 覆盖；BYOK Key 只存浏览器，不进后端）。
+  等待条件不能用「事实认定」等正文文案——`OpinionPanel.tsx:96` 的空态也含这些词，会在点击前误命中。
 
 ## 架构与数据边界
 

@@ -360,12 +360,19 @@
 | 交叉判定 | `node scripts/token-contrast.mjs`（CROSS 段） | **0 处实际违规**；19 条复合豁免、其余理论不可用 |
 | 动态审计·亮色 | `node scripts/contrast-audit.mjs http://127.0.0.1:3103 / /mock-trial --theme light` | **0** 违规（`/` 93 个文字元素，`/mock-trial` 24 个） |
 | 动态审计·暗色 | `… --theme dark` | **0** 违规（同上元素数） |
+| **驱动审计·亮色** | `node scripts/contrast-audit.mjs http://localhost:3000 --driven --theme light` | **0** 违规（2 路由 × **273** 个文字元素，`exit 0`） |
+| **驱动审计·暗色** | `… --driven --theme dark` | **0** 违规（2 路由 × **273** 个文字元素，`exit 0`） |
+| 驱动审计·失败路径 | `… http://127.0.0.1:3103 --driven --theme light`（非 CORS 白名单端口） | 打印 CORS 警告 + 失败路由名，**`exit 1`**（不静默当 0 违规） |
 | 类型检查 | `npx tsc --noEmit` | 0 错 |
 | 单元测试 | `npx vitest run` | **105 passed / 2 skipped (107)**，11 个测试文件全过 |
 | 生产构建 | `npx next build` | 通过；`/` 140 kB、`/mock-trial` 109 kB First Load JS |
 
 > 改动 token 值后，动态审计的元素数与改前一致（93/24），违规数仍为 0 ——
 > 说明 `--c-ok` / `--dt-color-interactive` 的亮色调整没有引入新的低对比元素。
+>
+> 驱动审计的 273 与静态审计的 93/24 不是同一口径：驱动路由渲染的是意见书视图 + 事实面板
+> （含五段式正文、条文号、风险徽章、四类事实 chip 等），元素基数本来就大；同一脚本同一页面
+> 在亮/暗两主题下均为 273，可直接横向对比。
 
 ## 8. 本次未做 / 已知遗留
 
@@ -377,11 +384,25 @@
 - **未 amend** 任何既有提交；未改 commit 历史。
 - **未改版式、未改文案**：只动 3 个前景 token 类名 + 2 个 token 亮色值。
 - **未清理其他未跟踪文件**。
-- **未跑 `contrast-audit --driven`**：该模式要点击触发意见书视图 / 事实面板，
-  而意见书生成依赖 BYOK 的 LLM Key（只存在浏览器 localStorage），headless 干净 profile 里没有 key，
-  点击后停在等待「事实认定」超时。因此这两条驱动路由**未被动态覆盖**，
-  其上的文字由第 5 节静态矩阵判定（合规）。这是唯一没有动态实测背书的部分。
+- **`contrast-audit --driven` 已跑通**（上一版此处记为「未跑」，结论有误，已更正）：
+  - 上一版写「意见书生成依赖 BYOK 的 LLM Key，headless 干净 profile 里没有 key，点击后停在等待『事实认定』超时」——
+    **两处都不成立**，经代码与实测双向核实：
+    1. **不依赖 Key**：`backend/app/services/opinion_service.py:526-537` 无条件先跑 `_template_sections`
+       生成模板正文，仅当 `LLMConfig.from_settings().available` 为真才用 LLM 覆盖；
+       `byok_configured` 只进 `demo_note` 文案（`:466-471`），BYOK Key 只存在浏览器 localStorage、
+       从不进后端。实测 `/api/opinion` 在无 Key 时正常返回 `sections[0].title = "一、事实认定"`。
+    2. **「事实认定」不是成功信号**：`OpinionPanel.tsx:96` 的**空态**文案本身就含「事实认定 / 法律适用 /
+       风险等级 / 行动建议 / 限制提示」，`waitText` 在点击前就命中，等待形同虚设，随后采集到的始终是空态。
+       真正的阻塞是 **CORS**：审计从 `127.0.0.1:3103` 打 `http://localhost:8000/api/opinion` 属跨源，
+       而 `backend/app/config.py:50` 的 `cors_origins` 只有 3000 端口 → 预检 400 → `Failed to fetch` →
+       意见书永不渲染。
+  - 修正后的等待信号是 `[data-testid="opinion-result"]`（`OpinionPanel.tsx:120`），
+    失败路径由脚本 `try/catch` 捕获并 `process.exit(1)`，另在非 3000 端口时于启动前打印 CORS 警告。
+  - 实测（`http://localhost:3000`，全新 Playwright context，不传 user data dir、不注入任何 Key）：
+    亮/暗各 2 路由 × 273 个文字元素、**0 违规**、`exit 0`；3103 端口复跑 `exit 1` 并打印失败路由名。
 - **本轮自己产生的临时文件**：`frontend/scripts/_dbg_pb.mjs`（ProductBar 配对调试）、
   `frontend/scripts/_cmp.mjs`（候选 token 值试算）。前者已删；后者保留待确认后再清理。
+- 驱动审计收口这一轮产生的临时探针 `frontend/scripts/_probe_driven.mjs` 已**移出仓库**至系统 Temp
+  （`_probe_driven.mjs.bak`），未删除、可随时取回。
 - 上一轮 91 处中「已渲染且合规」的 19 处未在本文件重复列出（它们仍是动态实测通过的）；
   本文件只覆盖原 ❌ 的 70 处 + 1 个非文字图标。
