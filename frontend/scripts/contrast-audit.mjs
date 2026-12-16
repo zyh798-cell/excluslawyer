@@ -34,7 +34,9 @@ const DRIVEN_ROUTES = [
     steps: [
       { action: "fill", selector: 'textarea[aria-label="法律问题描述"]', value: "公司拖欠我三个月工资，我打算离职并索赔，法律上怎么处理？" },
       { action: "click", selector: 'button[aria-label="生成法律意见书"]' },
-      { action: "waitText", text: "事实认定", timeout: 60000 },
+      // 必须等「成功态容器」而不是等「事实认定」四个字：后者在空态文案里就有
+      // （OpinionPanel.tsx:96），点击前即命中，等待形同虚设。
+      { action: "wait", selector: '[data-testid="opinion-result"]', timeout: 60000 },
     ],
   },
   {
@@ -43,10 +45,28 @@ const DRIVEN_ROUTES = [
     steps: [
       { action: "fill", selector: 'textarea[aria-label="法律问题描述"]', value: "公司拖欠我三个月工资，我打算离职并索赔，法律上怎么处理？" },
       { action: "click", selector: 'button[aria-label="生成法律意见书"]' },
-      { action: "waitText", text: "事实认定", timeout: 60000 },
+      { action: "wait", selector: '[data-testid="opinion-result"]', timeout: 60000 },
+      // 事实卡与意见书同批渲染（OpinionPanel.tsx:124），这里确认 FactPanel 的标题真的挂上了
+      { action: "waitText", text: "案件事实结构化", timeout: 30000 },
     ],
   },
 ];
+
+/** 后端 CORS 白名单只含 3000 端口（backend/app/config.py: cors_origins）。
+ *  --driven 必须跑在 3000，否则 /api/opinion 预检 400 → 意见书永远不渲染 → 等待超时。 */
+const CORS_SAFE_PORT = 3000;
+function corsWarning(baseUrl) {
+  try {
+    const u = new URL(baseUrl);
+    if (u.port && Number(u.port) !== CORS_SAFE_PORT) {
+      console.error(
+        `警告：baseUrl 端口 ${u.port} 不在后端 CORS 白名单（仅 ${CORS_SAFE_PORT}）。` +
+          `驱动路由会因 /api/opinion 预检失败而拿不到意见书，最终等待超时退出。` +
+          `请用 http://localhost:${CORS_SAFE_PORT} 或设置 CORS_ORIGINS。`
+      );
+    }
+  } catch {}
+}
 
 const argv = process.argv.slice(2);
 function flag(name) {
@@ -95,6 +115,12 @@ async function applySteps(page, steps) {
       throw new Error("未知 step action: " + s.action);
     }
   }
+}
+
+/** 失败时报出「卡在第几条路由」——静默退出会被误读成 0 违规。 */
+function routeNameOf(routes, doneCount) {
+  const r = routes[doneCount];
+  return r ? `#${doneCount + 1} ${r.name}` : `#${doneCount + 1}`;
 }
 
 const probe = () => {
@@ -215,26 +241,36 @@ const routes = driven
   ? DRIVEN_ROUTES.map((r) => ({ name: r.name, via: describeSteps(r.steps), page: r.url, steps: r.steps }))
   : rest.slice(1).map((p) => ({ name: p, via: "直达", page: p, steps: null }));
 
+// 端口不在 CORS 白名单时驱动路由必然超时，这里先给结论，失败分支也能看到。
+if (driven) corsWarning(baseUrl);
+
 let grandViolations = 0;
 const report = [];
-for (const route of routes) {
-  const p = await ctx.newPage();
-  await p.goto(`${baseUrl}${route.page}`, { waitUntil: "networkidle" });
-  if (route.steps) await applySteps(p, route.steps);
-  await p.waitForTimeout(400);
-  const rows = await p.evaluate(probe);
-  const violations = rows.filter((r) => !r.pass);
-  grandViolations += violations.length;
-  report.push({
-    name: route.name,
-    via: route.via,
-    page: route.page,
-    theme,
-    totalTextElements: rows.length,
-    violations: violations.length,
-    failing: violations,
-  });
-  await p.close();
+try {
+  for (const route of routes) {
+    const p = await ctx.newPage();
+    await p.goto(`${baseUrl}${route.page}`, { waitUntil: "networkidle" });
+    if (route.steps) await applySteps(p, route.steps);
+    await p.waitForTimeout(400);
+    const rows = await p.evaluate(probe);
+    const violations = rows.filter((r) => !r.pass);
+    grandViolations += violations.length;
+    report.push({
+      name: route.name,
+      via: route.via,
+      page: route.page,
+      theme,
+      totalTextElements: rows.length,
+      violations: violations.length,
+      failing: violations,
+    });
+    await p.close();
+  }
+} catch (err) {
+  // 驱动失败必须非零退出：静默退出会被当成「0 违规」。
+  console.error(`驱动审计失败：${routeNameOf(routes, report.length)}：${err && err.message ? err.message : String(err)}`);
+  await b.close().catch(() => {});
+  process.exit(1);
 }
 await b.close();
 
