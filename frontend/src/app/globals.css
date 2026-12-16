@@ -33,7 +33,7 @@
   --c-warn-soft: 254 243 199;
   --c-danger: 202 48 48;
   --c-danger-soft: 254 226 226;
-  --c-ok: 22 137 84;
+  --c-ok: 22 128 84;
   --c-ok-soft: 209 250 229;
   --c-info-soft: 219 234 254;
 
@@ -364,7 +364,7 @@ html.dark .btn-primary {
   --dt-color-ink: 14 20 32;             /* 正文 · 墨色（不用纯黑）#0e1420 */
   --dt-color-ink-muted: 74 85 104;      /* 次要信息 #4a5568 */
   --dt-color-accent: 200 134 26;        /* 陈述性强调 · 条文号 / 法域标记 / 关键指标 #c8861a */
-  --dt-color-interactive: 94 169 201;   /* 链接 / 主按钮 / 可点击态 #5ea9c9 */
+  --dt-color-interactive: 50 110 160;   /* 链接 / 主按钮 / 可点击态 #326ea0 */
   --dt-color-rule: 216 210 196;         /* 纸上细线 · 比正文淡得多（1px）#d8d2c4 */
   --dt-color-danger: 163 58 43;         /* 阻断 / 错误 #a33a2b */
   --dt-color-warn: 217 119 6;           /* 风险提示（与 accent 语义分离，不再同源）#d97706 */
