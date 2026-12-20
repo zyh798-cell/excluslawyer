@@ -365,13 +365,41 @@ def statute_timeline(statute_id: str, request: Request) -> StatuteTimeline:
 
 @router.post("/multimodal/analyze")
 async def multimodal_analyze(file: UploadFile, request: Request) -> dict:
-    """P1-8：拍照/截图 → OCR → 自动路由到对应分析流程。"""
-    data = await file.read()
+    """P1-8：拍照/截图 → OCR → 自动路由到对应分析流程。
+
+    只接受位图图片（415），并分块读取累计体积，超限即 413 —— 不用无参 `await file.read()`
+    一次性把整个上传读进内存（大文件会先吃满内存再判断，等于没有上限）。
+    """
+    content_type = (file.content_type or "").lower()
+    if content_type not in settings.allowed_image_types:
+        raise HTTPException(
+            status_code=415,
+            detail=(
+                f"不支持的文件类型：{content_type or '未知'}。"
+                f"仅支持 {', '.join(settings.allowed_image_types)}"
+            ),
+        )
+
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await file.read(512 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > settings.max_upload_bytes:
+            limit_mb = settings.max_upload_bytes // (1024 * 1024)
+            raise HTTPException(
+                status_code=413,
+                detail=f"上传文件过大：单张图片上限 {limit_mb} MB",
+            )
+        chunks.append(chunk)
+
     from app.services.contract_service import ContractScanService
     from app.services.multimodal_service import MultimodalService
 
     svc = MultimodalService(ContractScanService(request.app.state.retriever))
-    return svc.analyze(data)
+    return svc.analyze(b"".join(chunks))
 
 
 # ============ P2 ============

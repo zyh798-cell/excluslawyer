@@ -36,6 +36,13 @@ class Settings(BaseSettings):
     # ---- 校验与降级 ----
     nli_threshold: float = 0.35
 
+    # ---- 上传与请求体上限（P0 加固）----
+    # 单张图片上传上限；请求体整体上限（JSON/表单共用，含 multipart 包装开销）
+    max_upload_bytes: int = 10 * 1024 * 1024
+    max_request_bytes: int = 16 * 1024 * 1024
+    # 多模态接口只接受位图图片；OCR 走文本，不接受 PDF（PDF 走 /api/contract/scan）
+    allowed_image_types: list[str] = ["image/png", "image/jpeg", "image/webp"]
+
     # ---- 数据 ----
     data_dir: Path = Path("./data")
     auto_ingest: bool = True

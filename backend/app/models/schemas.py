@@ -746,7 +746,11 @@ class ContractClause(BaseModel):
 
 class ContractScanRequest(BaseModel):
     text: str = Field(default="", max_length=50000, description="合同文本；与 pdf_base64 二选一")
-    pdf_base64: str = Field(default="", description="PDF 的 base64 编码（可选）")
+    pdf_base64: str = Field(
+        default="",
+        max_length=14_000_000,
+        description="PDF 的 base64 编码（可选）；上限约 14 MB 字符，防超大 base64 绕过请求体闸门",
+    )
     jurisdiction: Jurisdiction = "CN"
 
 

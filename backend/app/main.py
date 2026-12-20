@@ -33,9 +33,10 @@ for _hf_key, _hf_value in (
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.errors import validation_error_response
 from app.api.routes import router
@@ -93,6 +94,35 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+@app.middleware("http")
+async def limit_request_body(request: Request, call_next):
+    """P0 加固：全局请求体上限（第一道闸门）。
+
+    只看 `Content-Length`：存在且超过 max_request_bytes 才拒（413，JSON detail）；
+    缺失或不可解析一律放行 —— chunked 流式请求没有该头，不能误杀。
+    注意这只是粗闸门，单接口更细的上限由各自端点负责（如多模态的 10 MB 分块累计）。
+    """
+    raw = request.headers.get("content-length")
+    if raw:
+        try:
+            length = int(raw)
+        except ValueError:
+            length = None
+        if length is not None and length > settings.max_request_bytes:
+            limit_mb = settings.max_request_bytes // (1024 * 1024)
+            logger.warning(
+                "请求体超限被拒：content-length=%s > %s（%s %s）",
+                length, settings.max_request_bytes, request.method, request.url.path,
+            )
+            return JSONResponse(
+                status_code=413,
+                content={"detail": f"请求体过大：单次请求上限 {limit_mb} MB"},
+            )
+    return await call_next(request)
+
+
+# 顺序：限流/体积闸门加在 CORS **之前**，使 CORS 成为最外层中间件，
+# 保证 413/429 响应同样带 Access-Control-Allow-Origin。
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
