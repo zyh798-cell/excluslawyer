@@ -138,6 +138,12 @@ def trial_graph_step(req: TrialGraphStepRequest, request: Request) -> TrialGraph
     from langgraph.types import Command
 
     graph = _get_graph(request)
+    # 过期/不存在的会话不得经 step 恢复：TTL 只删快照 JSON，checkpointer 里的
+    # thread 仍在，若不拦，过期 session_id 会被 invoke 重新建回 JSON。
+    if _get_store(request).load(req.session_id) is None:
+        raise HTTPException(
+            status_code=404, detail=f"会话 {req.session_id} 不存在或已过期"
+        )
     config = {"configurable": {"thread_id": req.session_id}}
     try:
         result = graph.invoke(Command(resume=_resume_value(req)), config)
@@ -226,6 +232,12 @@ def trial_graph_stream(req: dict, request: Request) -> StreamingResponse:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     if step_req is not None:
         _resume_value(step_req)  # 三选一校验
+        # 同 step：过期/不存在的会话在进流之前就 404，避免 checkpointer 重建快照。
+        if _get_store(request).load(step_req.session_id) is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"会话 {step_req.session_id} 不存在或已过期",
+            )
 
     def generate():
         from langgraph.types import Command

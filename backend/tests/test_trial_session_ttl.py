@@ -81,3 +81,43 @@ def test_http_session_expired_returns_404(tmp_path):
     got = client.get(f"/api/trial/session/{session_id}")
     assert got.status_code == 404
     assert not path.exists(), "过期快照应在读取时被清理"
+
+
+def test_step_on_expired_session_returns_404(tmp_path):
+    """过期会话不得经 /graph/step 恢复（否则 checkpointer 会重建快照）。"""
+    client = _make_client(tmp_path)
+    resp = client.post("/api/trial/graph/start", json=BASE_START)
+    assert resp.status_code == 200, resp.text
+    session_id = resp.json()["session_id"]
+    path = tmp_path / "trial_sessions" / f"{session_id}.json"
+
+    old = time.time() - 8 * 24 * 3600
+    os.utime(path, (old, old))
+
+    step = client.post(
+        "/api/trial/graph/step",
+        json={"session_id": session_id, "statement": "我方第1轮意见"},
+    )
+    assert step.status_code == 404
+    assert "不存在或已过期" in step.json()["detail"]
+    assert not path.exists(), "过期快照应被清理，不得重建"
+
+
+def test_stream_step_on_expired_session_returns_404(tmp_path):
+    """过期会话不得经 /graph/stream 的 step 分支恢复。"""
+    client = _make_client(tmp_path)
+    resp = client.post("/api/trial/graph/start", json=BASE_START)
+    assert resp.status_code == 200, resp.text
+    session_id = resp.json()["session_id"]
+    path = tmp_path / "trial_sessions" / f"{session_id}.json"
+
+    old = time.time() - 8 * 24 * 3600
+    os.utime(path, (old, old))
+
+    stream = client.post(
+        "/api/trial/graph/stream",
+        json={"session_id": session_id, "statement": "我方第1轮意见"},
+    )
+    assert stream.status_code == 404
+    assert "不存在或已过期" in stream.json()["detail"]
+    assert not path.exists()
