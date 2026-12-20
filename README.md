@@ -299,6 +299,7 @@ excluslawyer/
 | [docs/eval.md](docs/eval.md) | Golden Set methodology, hallucination verification, regression matrix |
 | [docs/regression-report.md](docs/regression-report.md) | Regression report of the current iteration: test counts, build output, Lighthouse results, manual verification matrix |
 | [docs/known-issues.md](docs/known-issues.md) | Known-issue list: symptom, root cause, impact, remediation plan, status per item |
+| [docs/deployment.md](docs/deployment.md) | Deployment notes: reverse proxy, client IP / trusted proxies, rate-limit scope (single worker), multi-worker Redis |
 
 Brand assets live alongside the documents: [docs/banner.svg](docs/banner.svg) (animated banner), [docs/logo.svg](docs/logo.svg) (120 × 120 animated mark), [docs/favicon.svg](docs/favicon.svg) (monochrome silhouette for 16 / 24 / 32 px) and [assets/logo.svg](assets/logo.svg) (static vector master). Each file is self-contained SVG with inline CSS animation and no external dependency; motion is disabled under `prefers-reduced-motion: reduce`.
 

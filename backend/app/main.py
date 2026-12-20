@@ -42,6 +42,7 @@ from app.api.errors import validation_error_response
 from app.api.routes import router
 from app.api.trial_routes import router as trial_router
 from app.config import settings
+from app.core.rate_limit import RateLimitMiddleware
 from app.rag.embedder import get_embedder
 from app.rag.retriever import Retriever
 from app.rag.vector_store import get_vector_store
@@ -121,8 +122,11 @@ async def limit_request_body(request: Request, call_next):
     return await call_next(request)
 
 
-# 顺序：限流/体积闸门加在 CORS **之前**，使 CORS 成为最外层中间件，
-# 保证 413/429 响应同样带 Access-Control-Allow-Origin。
+# 顺序：限流/体积闸门加在 CORS **之前**（add_middleware 用 insert(0)，
+# 后注册者更靠外 → CORS 成为最外层中间件），保证 413/429 响应同样带
+# Access-Control-Allow-Origin。
+app.add_middleware(RateLimitMiddleware)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,

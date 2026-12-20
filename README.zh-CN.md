@@ -299,6 +299,7 @@ excluslawyer/
 | [docs/eval.md](docs/eval.md) | Golden Set 方法论、幻觉校验、回归矩阵 |
 | [docs/regression-report.md](docs/regression-report.md) | 本轮回归报告：测试数字、构建产物、Lighthouse 结果、人工核验矩阵 |
 | [docs/known-issues.md](docs/known-issues.md) | 已知问题清单：现象、根因、影响范围、修复计划、逐项状态 |
+| [docs/deployment.md](docs/deployment.md) | 部署注意事项：反向代理、客户端 IP 与可信代理、限流口径（仅单 worker）、多 worker 需 Redis |
 
 品牌素材与文档放在一起：[docs/banner.svg](docs/banner.svg)（流光横幅）、[docs/logo.svg](docs/logo.svg)（120 × 120 动效标识）、[docs/favicon.svg](docs/favicon.svg)（16 / 24 / 32 px 单色剪影）与 [assets/logo.svg](assets/logo.svg)（静态矢量母版）。每个文件都是自包含 SVG，内联 CSS 动效，无外部依赖；在 `prefers-reduced-motion: reduce` 下动效关闭。
 

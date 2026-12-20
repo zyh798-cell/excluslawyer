@@ -43,6 +43,14 @@ class Settings(BaseSettings):
     # 多模态接口只接受位图图片；OCR 走文本，不接受 PDF（PDF 走 /api/contract/scan）
     allowed_image_types: list[str] = ["image/png", "image/jpeg", "image/webp"]
 
+    # ---- 分层限流（P0 加固）----
+    rate_limit_enabled: bool = True
+    rate_limit_general_per_minute: int = 120
+    rate_limit_heavy_per_minute: int = 20
+    rate_limit_feedback_per_minute: int = 10
+    # 仅当直连 peer 命中该列表时才采信 X-Forwarded-For；为空 = 完全不信任该头
+    trusted_proxies: list[str] = []
+
     # ---- 数据 ----
     data_dir: Path = Path("./data")
     auto_ingest: bool = True

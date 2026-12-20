@@ -299,6 +299,7 @@ excluslawyer/
 | [docs/eval.md](docs/eval.md) | Golden Set の方法論、ハルシネーション検証、回帰マトリクス |
 | [docs/regression-report.md](docs/regression-report.md) | 本反復の回帰報告：テスト数、ビルド出力、Lighthouse 結果、手動検証マトリクス |
 | [docs/known-issues.md](docs/known-issues.md) | 既知問題リスト：現象、根本原因、影響範囲、修正計画、各項の状態 |
+| [docs/deployment.md](docs/deployment.md) | デプロイ時の注意：リバースプロキシ、クライアント IP と信頼できるプロキシ、レート制限の範囲（単一ワーカーのみ）、マルチワーカーでは Redis が必要 |
 
 ブランド素材はドキュメントと同じ場所にあります。[docs/banner.svg](docs/banner.svg)（アニメーションするバナー）、[docs/logo.svg](docs/logo.svg)（120 × 120 のアニメーション表示）、[docs/favicon.svg](docs/favicon.svg)（16 / 24 / 32 px 用のモノクロシルエット）、[assets/logo.svg](assets/logo.svg)（静的ベクター原版）。いずれも自己完結型の SVG でインライン CSS アニメーションを含み、外部依存はありません。`prefers-reduced-motion: reduce` の下では動作を止めます。
 

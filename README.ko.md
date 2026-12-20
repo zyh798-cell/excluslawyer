@@ -299,6 +299,7 @@ excluslawyer/
 | [docs/eval.md](docs/eval.md) | Golden Set 방법론, 환각률 검증, 회귀 매트릭스 |
 | [docs/regression-report.md](docs/regression-report.md) | 이번 반복의 회귀 보고서: 테스트 수, 빌드 산출물, Lighthouse 결과, 수동 확인 매트릭스 |
 | [docs/known-issues.md](docs/known-issues.md) | 알려진 문제 목록: 증상, 원인, 영향, 수정 계획, 항목별 상태 |
+| [docs/deployment.md](docs/deployment.md) | 배포 참고 사항: 리버스 프록시, 클라이언트 IP와 신뢰할 수 있는 프록시, 속도 제한 범위(단일 워커 전용), 다중 워커 시 Redis 필요 |
 
 브랜드 자원은 문서와 같은 위치에 있습니다: [docs/banner.svg](docs/banner.svg)(애니메이션 배너), [docs/logo.svg](docs/logo.svg)(120 × 120 애니메이션 마크), [docs/favicon.svg](docs/favicon.svg)(16 / 24 / 32 px 모노크롬 실루엣), [assets/logo.svg](assets/logo.svg)(정적 벡터 원본). 각 파일은 자체 완결형 SVG이며 움직임은 인라인 CSS로 구현되어 외부 의존성이 없습니다. `prefers-reduced-motion: reduce` 환경에서는 애니메이션이 멈춥니다.
 
