@@ -6,7 +6,8 @@
 
 用法（backend/ 目录下）：
     python scripts/bge_quality_report.py
-模型缓存建议放在容量充足的磁盘（HF_HOME="<你的缓存目录>/hf-cache" HF_ENDPOINT=https://hf-mirror.com python scripts/bge_quality_report.py）
+模型缓存建议放在容量充足的磁盘（示例：HF_HOME="<你的缓存目录>/hf-cache"，
+镜像 / 离线等可选变量见 .env.example 的注释示例）
 """
 
 import os

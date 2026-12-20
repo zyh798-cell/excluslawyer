@@ -221,17 +221,18 @@ def test_health_reports_degradation_reason():
         app.state.retriever.store = original
 
 
-def test_milvus_uri_env_name_is_isolated():
+def test_milvus_uri_env_name_is_isolated(tmp_path):
     """项目侧只认 LEX_MILVUS_URI：读 MILVUS_URI 不得改变解析结果。"""
     from app.config import settings
 
     original_env = os.environ.get("LEX_MILVUS_URI")
     original_setting = settings.milvus_uri
+    explicit = str(tmp_path / "explicit.db")
     try:
         os.environ.pop("LEX_MILVUS_URI", None)
         os.environ["MILVUS_URI"] = "http://should-not-be-used:19530"
-        settings.milvus_uri = "D:/explicit/path.db"
-        assert resolve_milvus_uri("auto") == "D:/explicit/path.db", (
+        settings.milvus_uri = explicit
+        assert resolve_milvus_uri("auto") == explicit, (
             "MILVUS_URI（pymilvus 的服务器地址变量）不得影响项目侧解析"
         )
     finally:
@@ -257,6 +258,25 @@ def test_resolve_milvus_uri_prefers_lex_env_and_keeps_http():
         else:
             os.environ.pop("LEX_MILVUS_URI", None)
         settings.milvus_uri = original_setting
+
+
+def test_relative_milvus_uri_resolves_under_backend_data():
+    """相对 LEX_MILVUS_URI 一律相对 backend/ 解析：落在 backend/data 下，且不含 D 盘。"""
+    original_env = os.environ.get("LEX_MILVUS_URI")
+    try:
+        os.environ["LEX_MILVUS_URI"] = "./data/milvus_lite.db"
+        resolved = resolve_milvus_uri("auto")
+        assert not resolved.startswith("D:"), f"不得解析到 D 盘：{resolved}"
+        p = Path(resolved)
+        assert p.is_absolute(), f"应解析为绝对路径：{resolved}"
+        assert p.parent.name == "data" and p.parent.parent.name == "backend", (
+            f"应落在 backend/data 下：{resolved}"
+        )
+    finally:
+        if original_env is not None:
+            os.environ["LEX_MILVUS_URI"] = original_env
+        else:
+            os.environ.pop("LEX_MILVUS_URI", None)
 
 
 def test_config_milvus_uri_alias_is_lex_not_milvus():

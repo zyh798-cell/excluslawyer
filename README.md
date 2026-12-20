@@ -235,6 +235,8 @@ npm run dev
 
 Without `requirements-ml.txt` the engine still runs end to end: embeddings fall back to hashing vectors and the language model enters citation-only demo mode. Degraded, yes — but never hallucinating.
 
+Model cache / mirror / offline variables are optional — configure them per the commented examples in `.env.example`.
+
 To refresh the statute corpus from the official portals instead of the bundled seed:
 
 ```bash

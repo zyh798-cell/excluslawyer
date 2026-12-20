@@ -28,11 +28,11 @@ from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-#: Milvus Lite 运行库默认落在 D 盘绝对路径。
-#: 不使用仓库内 ``backend/data/`` 下的 db：那份路径虽被 .gitignore 忽略，
-#: 但会导致「运行时库」与「灌库脚本写入的库」分叉成两套数据。
-#: 与 ``scripts/ingest_milvus_bge.py`` 的 DEFAULT_MILVUS_URI 保持一致。
-DEFAULT_MILVUS_URI = "D:/项目/法律咨询顾问/milvus/milvus_lite.db"
+#: 后端仓库根目录（backend/）。
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+#: Milvus Lite 默认库：仓库内 ``backend/data/milvus_lite.db``，与
+#: ``scripts/ingest_milvus_bge.py`` 的 DEFAULT_MILVUS_URI 保持一致。
+DEFAULT_MILVUS_URI = str(BACKEND_DIR / "data" / "milvus_lite.db")
 
 #: Milvus 度量：IP（内积）。归一化向量下 IP == 余弦。
 METRIC_IP = "IP"
@@ -293,22 +293,21 @@ def resolve_milvus_uri(choice: str) -> str:
        且 Windows 的 os.environ 键名大小写不敏感，.env 里任何 ``milvus_uri=``
        都会被 pymilvus import 期的 load_dotenv() 注入成 MILVUS_URI，
        本地 db 路径随即被当服务器地址解析 → import pymilvus 整体失败。
-    2. 否则用 ``Settings.milvus_uri``（其环境变量名同样是 ``LEX_MILVUS_URI``），
-       但它在仓库内是相对路径 ``./data/milvus_lite.db``，会落到 ``backend/data/``
-       下（既被 .gitignore 忽略，又与灌库脚本写入的 D 盘库分叉）→ 相对路径一律
-       改写为 D 盘绝对路径 ``DEFAULT_MILVUS_URI``；
+    2. 否则用 ``Settings.milvus_uri``（其环境变量名同样是 ``LEX_MILVUS_URI``）。
+       相对路径（含默认值 ``./data/milvus_lite.db``）统一相对 ``backend/`` 解析成
+       绝对路径，与灌库脚本写入的库保持同一份，不再分叉。
     3. ``vector_store="milvus"`` 且未显式给出 http(s) URI → 连 Standalone
        ``http://localhost:19530``。
     """
     raw = os.environ.get("LEX_MILVUS_URI") or settings.milvus_uri
     if raw.startswith("http://") or raw.startswith("https://"):
         return raw
-    if raw.startswith("./") or not Path(raw).is_absolute():
-        # 相对路径（含默认值 ./data/milvus_lite.db）→ 对齐到 D 盘绝对路径
-        return DEFAULT_MILVUS_URI
+    path = Path(raw)
+    if not path.is_absolute():
+        path = BACKEND_DIR / path
     if choice == "milvus":
         return "http://localhost:19530"
-    return raw
+    return str(path.resolve())
 
 
 def get_vector_store(dim: int) -> VectorStore:

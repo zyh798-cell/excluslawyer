@@ -13,14 +13,13 @@
 - collection 名从 ``app.config.settings.collection_name`` 读取（``lex_statutes``），
   不新造名字，避免与后端检索侧分裂成两个 collection；
 - 维度由 BGE-M3 实测得出（``embedder.dim`` = 1024），不写死；
-- Milvus URI 默认落 D 盘绝对路径（``D:/项目/法律咨询顾问/milvus/milvus_lite.db``），
-  不使用 C 盘相对路径 —— C 盘剩余空间有限；
-- 环境依赖 ``HF_HOME`` / ``HF_HUB_OFFLINE`` 走 shell 级 export（.env 不含这两项）。
+- Milvus URI 默认用仓库内 ``backend/data/milvus_lite.db``（与后端运行时同一份库）；
+- 环境依赖 ``HF_HOME`` / ``HF_HUB_OFFLINE`` 走 .env / shell 级配置（示例见 .env.example）。
 
 用法（在 backend/ 目录下）::
 
-    export HF_HOME="D:/项目/法律咨询顾问/hf-cache"
-    export HF_HUB_OFFLINE=1
+    # HF 缓存 / 离线变量见 .env.example 注释示例（可选，不设用系统默认缓存）
+    # export HF_HUB_OFFLINE=1
 
     python scripts/ingest_milvus_bge.py --limit 32            # 小批量试灌
     python scripts/ingest_milvus_bge.py --limit 32 --reset    # 清空重建后试灌
@@ -73,8 +72,8 @@ from scripts.ingest_cn import (  # noqa: E402
 #: 官源法条库（7147 条唯一 ID 的官方合并库）
 DEFAULT_INPUT = BASE_DIR / "data" / "official" / "official_statutes.json"
 
-#: Milvus Lite 数据库文件（D 盘绝对路径，避免占用 C 盘）
-DEFAULT_MILVUS_URI = "D:/项目/法律咨询顾问/milvus/milvus_lite.db"
+#: Milvus Lite 数据库文件：仓库内 backend/data/milvus_lite.db（与后端运行时一致）
+DEFAULT_MILVUS_URI = str(Path(__file__).resolve().parents[1] / "data" / "milvus_lite.db")
 
 
 def _require_offline_env() -> tuple[str, str]:
@@ -87,7 +86,7 @@ def _require_offline_env() -> tuple[str, str]:
     offline = os.environ.get("HF_HUB_OFFLINE", "")
     problems: list[str] = []
     if not hf_home:
-        problems.append("HF_HOME 未设置（应 export HF_HOME=\"D:/项目/法律咨询顾问/hf-cache\"）")
+        problems.append("HF_HOME 未设置（见 .env.example 的 HF 缓存注释示例）")
     elif not Path(hf_home).exists():
         problems.append(f"HF_HOME 指向的目录不存在：{hf_home}")
     if offline != "1":
