@@ -11,7 +11,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -24,7 +24,7 @@ services:
       args:
         INSTALL_ML: ${INSTALL_ML:-true}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       EMBEDDER: ${EMBEDDER:-bge_m3}          # bge_m3 | hash
       VECTOR_STORE: ${VECTOR_STORE:-milvus_lite}  # milvus_lite | milvus | numpy
@@ -34,7 +34,7 @@ services:
       LEX_MILVUS_URI: ${LEX_MILVUS_URI:-/app/data/milvus_lite.db}
       REDIS_URL: redis://redis:6379/0
       NEO4J_URI: bolt://neo4j:7687
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-your-neo4j-password}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-}
       AUTO_INGEST: ${AUTO_INGEST:-true}       # 首次启动自动灌入种子法条
       HF_HOME: /root/.cache/huggingface      # 与 model-cache 卷对齐
     volumes:
@@ -48,13 +48,38 @@ services:
   frontend:
     build: ./frontend
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://localhost:8000}
     depends_on:
       - backend
 
   # ---------------- 以下服务属于 profile: full ----------------
+
+  # 强口令必填校验：full 栈启动前跑一次，缺任一变量即非零退出。
+  # 之所以不用 environment 里的 ${VAR:?}：compose 变量插值是全局的，
+  # 即使服务属于 full profile，未设变量时连不带 --profile 的 minimal 栈也会被卡住。
+  secrets-check:
+    profiles: ["full"]
+    image: alpine:3.20
+    environment:
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-}
+    command:
+      - sh
+      - -c
+      - |
+        missing=""
+        [ -n "$$NEO4J_PASSWORD" ] || missing="$$missing NEO4J_PASSWORD"
+        [ -n "$$MINIO_ACCESS_KEY" ] || missing="$$missing MINIO_ACCESS_KEY"
+        [ -n "$$MINIO_SECRET_KEY" ] || missing="$$missing MINIO_SECRET_KEY"
+        if [ -n "$$missing" ]; then
+          echo "以下变量必须显式设置:$$missing" >&2
+          exit 1
+        fi
+        echo "secrets-check: 三个强口令变量均已设置"
+
   etcd:
     profiles: ["full"]
     image: quay.io/coreos/etcd:v3.5.16
@@ -71,11 +96,15 @@ services:
     profiles: ["full"]
     image: minio/minio:RELEASE.2024-05-28T17-19-04Z
     environment:
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-your-minio-access-key}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-your-minio-secret-key}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-}
+    # 强口令必填校验（未设即失败，见 secrets-check）
+    depends_on:
+      secrets-check:
+        condition: service_completed_successfully
     ports:
-      - "9001:9001"
-      - "9000:9000"
+      - "127.0.0.1:9001:9001"
+      - "127.0.0.1:9000:9000"
     volumes:
       - minio-data:/minio_data
     command: minio server /minio_data --console-address ":9001"
@@ -87,16 +116,20 @@ services:
       ETCD_ENDPOINTS: etcd:2379
       MINIO_ADDRESS: minio:9000
       # 与 minio 服务保持同一组变量，否则 Milvus 会用默认值连不上对象存储
-      MINIO_ACCESS_KEY_ID: ${MINIO_ACCESS_KEY:-your-minio-access-key}
-      MINIO_SECRET_ACCESS_KEY: ${MINIO_SECRET_KEY:-your-minio-secret-key}
+      MINIO_ACCESS_KEY_ID: ${MINIO_ACCESS_KEY:-}
+      MINIO_SECRET_ACCESS_KEY: ${MINIO_SECRET_KEY:-}
+    depends_on:
+      etcd:
+        condition: service_started
+      minio:
+        condition: service_started
+      secrets-check:
+        condition: service_completed_successfully
     ports:
-      - "19530:19530"
-      - "9091:9091"
+      - "127.0.0.1:19530:19530"
+      - "127.0.0.1:9091:9091"
     volumes:
       - milvus-data:/var/lib/milvus
-    depends_on:
-      - etcd
-      - minio
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
       interval: 30s
@@ -107,11 +140,14 @@ services:
     profiles: ["full"]
     image: neo4j:5.20-community
     ports:
-      - "7474:7474"
-      - "7687:7687"
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
     environment:
-      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-your-neo4j-password}
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-}
       NEO4J_PLUGINS: '["apoc"]'
+    depends_on:
+      secrets-check:
+        condition: service_completed_successfully
     volumes:
       - neo4j-data:/data
 

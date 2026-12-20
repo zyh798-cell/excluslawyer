@@ -72,6 +72,23 @@ uvicorn app.main:app --workers 1
 内存表有清理逻辑（过期窗口定期清扫 + 条数上限兜底），不会无限增长；单 worker 场景
 无需额外运维。
 
+## docker-compose 部署
+
+**full profile 必填口令**：`docker compose --profile full up` 前必须在 `.env`（或环境）中显式设置
+`NEO4J_PASSWORD` / `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY`。compose 里由 `secrets-check` 前置服务
+（`profiles: ["full"]`）统一校验，缺任一即非零退出；minio / neo4j / milvus 通过
+`depends_on: service_completed_successfully` 等它通过后再启动。
+不带 `--profile full` 的 minimal 栈不含该服务、也不做校验，可照常启动。
+（之所以不用 `${VAR:?}`：compose 变量插值是全局的，会让 minimal 栈也被卡住。）
+
+**端口只绑本机**：compose 中所有发布端口都带 `127.0.0.1:` 前缀（redis 6379、backend 8000、
+frontend 3000、minio 9000/9001、milvus 19530/9091、neo4j 7474/7687）。公网访问由 Nginx/Caddy
+在 80/443 终止并反向代理到这些本机端口；不要把 compose 端口改成 `0.0.0.0` 直接暴露。
+
+**反代请求体上限**：应用层目前只按 `Content-Length` 拦请求体（缺失该头的分块请求无法在应用层兜底），
+因此 Nginx/Caddy 必须设置 `client_max_body_size 16m;`（与应用的 `max_request_bytes` 对齐），
+否则大请求会被反代先行截断。同时反代必须设置 `X-Forwarded-For`（见上「反向代理与客户端 IP」）。
+
 ## 其他部署相关环境变量
 
 - `CORS_ORIGINS`：JSON 数组，前端来源白名单（默认仅本地 3000 端口）。
