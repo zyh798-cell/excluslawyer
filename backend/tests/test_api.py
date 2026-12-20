@@ -8,6 +8,7 @@ sys.path.insert(0, str(BASE_DIR))
 
 from fastapi.testclient import TestClient
 
+from app.config import settings
 from app.models.schemas import Statute
 from app.rag.embedder import HashingEmbedder
 from app.rag.retriever import Retriever
@@ -115,11 +116,18 @@ def test_verify_endpoint():
     assert resp.json()["status"] in ("pass", "degraded", "unverified")
 
 
-def test_feedback_saved(tmp_path):
+def test_feedback_saved(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
     client = _make_client()
     resp = client.post(
         "/api/feedback",
         json={"question": "测试问题", "answer": "测试回答", "verdict": "wrong", "note": "引用过时"},
     )
     assert resp.status_code == 200
-    assert resp.json()["ok"] is True
+    assert resp.json() == {"ok": True}
+    assert "saved_to" not in resp.json(), "响应不得回传服务器路径字段"
+    assert str(tmp_path) not in resp.text, "响应不得包含服务器数据目录"
+    path = tmp_path / "feedback.jsonl"
+    assert path.exists()
+    lines = path.read_text(encoding="utf-8").strip().splitlines()
+    assert len(lines) == 1

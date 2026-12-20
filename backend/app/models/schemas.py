@@ -108,10 +108,10 @@ class VerifyRequest(BaseModel):
 
 
 class FeedbackRequest(BaseModel):
-    question: str
-    answer: str
+    question: str = Field(..., max_length=4000)
+    answer: str = Field(..., max_length=12000)
     verdict: Literal["useful", "wrong", "outdated"]  # 有用 / 有误 / 引用过时
-    note: str = ""
+    note: str = Field(default="", max_length=1000)
 
 
 # ============ P0-2 案件事实结构化 ============

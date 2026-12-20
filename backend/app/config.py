@@ -51,6 +51,12 @@ class Settings(BaseSettings):
     # 仅当直连 peer 命中该列表时才采信 X-Forwarded-For；为空 = 完全不信任该头
     trusted_proxies: list[str] = []
 
+    # ---- 反馈落盘上限（P0 加固）----
+    # 单条反馈序列化后的字节上限；超出直接 413，不落盘
+    feedback_max_bytes: int = 64 * 1024
+    # feedback.jsonl 超过该体积即轮转（保留 .1/.2/.3 三个备份）
+    feedback_max_file_bytes: int = 5 * 1024 * 1024
+
     # ---- 数据 ----
     data_dir: Path = Path("./data")
     auto_ingest: bool = True

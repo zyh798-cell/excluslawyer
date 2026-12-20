@@ -464,15 +464,41 @@ def compare(req: CompareRequest) -> CompareResponse:
     return CompareService().compare(req)
 
 
+def _rotate_feedback_file(path: Path) -> None:
+    """轮转：feedback.jsonl → .1 → .2 → .3（保留 3 个备份，超出删最旧）。"""
+    if path.exists():
+        oldest = path.with_name(path.name + ".3")
+        if oldest.exists():
+            oldest.unlink()
+        for i in (2, 1):
+            src = path.with_name(path.name + f".{i}")
+            if src.exists():
+                src.replace(path.with_name(path.name + f".{i + 1}"))
+        path.replace(path.with_name(path.name + ".1"))
+
+
 @router.post("/feedback")
 def feedback(req: FeedbackRequest, request: Request) -> dict:
-    """用户反馈闭环：'有误'/'引用过时' 样本落盘，自动进入 Golden Set 迭代。"""
+    """用户反馈闭环：'有误'/'引用过时' 样本落盘，自动进入 Golden Set 迭代。
+
+    P0 加固：单条序列化后超 feedback_max_bytes 直接 413；文件超
+    feedback_max_file_bytes 时先轮转再追加；响应不再回传服务器路径。
+    """
     path: Path = settings.data_dir / "feedback.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)
     record = {"ts": time.time(), **req.model_dump()}
+    payload = json.dumps(record, ensure_ascii=False) + "\n"
+    size = len(payload.encode("utf-8"))
+    if size > settings.feedback_max_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail=f"反馈内容过大：单条上限 {settings.feedback_max_bytes // 1024} KB",
+        )
+    if path.exists() and path.stat().st_size > settings.feedback_max_file_bytes:
+        _rotate_feedback_file(path)
     with open(path, "a", encoding="utf-8") as f:
-        f.write(json.dumps(record, ensure_ascii=False) + "\n")
-    return {"ok": True, "saved_to": str(path)}
+        f.write(payload)
+    return {"ok": True}
 
 
 @router.post("/consult/graph", response_model=ConsultGraphResponse)
