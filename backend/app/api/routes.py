@@ -521,7 +521,7 @@ def consult_graph(req: ConsultGraphRequest, request: Request) -> ConsultGraphRes
         graph = build_graph(request.app.state.retriever)
         request.app.state.consult_graph = graph
 
-    thread_id = req.thread_id or f"consult-{uuid.uuid4().hex[:12]}"
+    thread_id = req.thread_id or f"consult-{uuid.uuid4().hex}"
     config = {"configurable": {"thread_id": thread_id}}
 
     if req.resume_decision:

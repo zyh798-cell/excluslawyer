@@ -155,7 +155,7 @@ class TrialService:
         topic = _detect_topic(req.case_description)
 
         session = TrialSession(
-            id=uuid.uuid4().hex[:12],
+            id=uuid.uuid4().hex,
             user_role=req.user_role,
             case_description=req.case_description,
             fact_set=fact_set,

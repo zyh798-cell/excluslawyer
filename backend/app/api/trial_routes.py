@@ -46,7 +46,10 @@ def _get_store(request: Request):
         from app.config import settings
         from app.services.trial_session_store import TrialSessionStore
 
-        store = TrialSessionStore(settings.data_dir / "trial_sessions")
+        store = TrialSessionStore(
+            settings.data_dir / "trial_sessions",
+            ttl_hours=settings.trial_session_ttl_hours,
+        )
         request.app.state.trial_sessions = store
     return store
 
@@ -121,7 +124,7 @@ def _resume_value(req: TrialGraphStepRequest):
 def trial_graph_start(req: TrialGraphStartRequest, request: Request) -> TrialGraphResponse:
     """开庭：create_case→fix_facts→file_complaint→evidence_review→debate（等待第 1 轮发言）。"""
     graph = _get_graph(request)
-    session_id = req.session_id or f"trial-{uuid.uuid4().hex[:12]}"
+    session_id = req.session_id or f"trial-{uuid.uuid4().hex}"
     config = {"configurable": {"thread_id": session_id}}
     result = graph.invoke(_start_payload(req, session_id), config)
     resp = _build_response(session_id, result)
@@ -235,7 +238,7 @@ def trial_graph_stream(req: dict, request: Request) -> StreamingResponse:
                 payload = Command(resume=_resume_value(step_req))
             else:
                 assert start_req is not None
-                session_id = start_req.session_id or f"trial-{uuid.uuid4().hex[:12]}"
+                session_id = start_req.session_id or f"trial-{uuid.uuid4().hex}"
                 config = {"configurable": {"thread_id": session_id}}
                 payload = _start_payload(start_req, session_id)
 

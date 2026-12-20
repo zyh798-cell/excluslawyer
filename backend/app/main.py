@@ -75,7 +75,10 @@ async def lifespan(app: FastAPI):
         retriever,
         checkpointer=make_trial_checkpointer(settings.data_dir / "trial_checkpoints.sqlite"),
     )
-    app.state.trial_sessions = TrialSessionStore(settings.data_dir / "trial_sessions")
+    app.state.trial_sessions = TrialSessionStore(
+        settings.data_dir / "trial_sessions",
+        ttl_hours=settings.trial_session_ttl_hours,
+    )
 
     if settings.auto_ingest and store.count() == 0:
         logger.info("向量库为空，自动灌入种子法条…")

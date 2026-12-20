@@ -60,6 +60,8 @@ class Settings(BaseSettings):
     # ---- 数据 ----
     data_dir: Path = Path("./data")
     auto_ingest: bool = True
+    # 模拟法庭会话快照保留时长（小时）；过期即从磁盘清理
+    trial_session_ttl_hours: int = 168
 
     # ---- 可选基础设施 ----
     redis_url: str = "redis://localhost:6379/0"
