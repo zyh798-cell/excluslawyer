@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <a href="#ステータスとロードマップ"><img src="https://img.shields.io/badge/release-v0.1.4%20%C2%B7%20pre--release-C8861A?style=flat-square" alt="release v0.1.4 pre-release"></a>
+  <a href="#ステータスとロードマップ"><img src="https://img.shields.io/badge/release-v0.1.5%20%C2%B7%20pre--release-C8861A?style=flat-square" alt="release v0.1.5 pre-release"></a>
   <a href="#法域とデータソース"><img src="https://img.shields.io/badge/statutes-7%2C147-C8861A?style=flat-square" alt="7147 official statutes"></a>
   <a href="#法域とデータソース"><img src="https://img.shields.io/badge/jurisdictions-CN%20%C2%B7%20JP%20%C2%B7%20KR%20%C2%B7%20SG-5EA9C9?style=flat-square" alt="China Japan Korea Singapore"></a>
   <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-274%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 274 passed 4 skipped"></a>
@@ -310,7 +310,7 @@ excluslawyer/
 
 ## ステータスとロードマップ
 
-**v0.1.4 はプレリリースです。** エンジン、模擬法廷、平易な言葉レイヤー、事実パイプライン、データパイプラインは動作し、テスト済みです。インターフェースは简体中文のみです。
+**v0.1.5 はプレリリースです。** エンジン、模擬法廷、平易な言葉レイヤー、事実パイプライン、データパイプラインは動作し、テスト済みです。インターフェースは简体中文のみです。
 
 ### 進行中
 

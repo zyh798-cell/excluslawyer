@@ -58,7 +58,7 @@ SHARED_TOKENS = [
     ("logo-size", "120"),
     ("favicon-sizes", "16 / 24 / 32"),
     # versions
-    ("release", "v0.1.4"),
+    ("release", "v0.1.5"),
     ("python-version", "3.13.14"),
     ("node-version", "22.22.2"),
     ("next-version", "14.2.5"),

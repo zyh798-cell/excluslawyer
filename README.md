@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <a href="#status--roadmap"><img src="https://img.shields.io/badge/release-v0.1.4%20%C2%B7%20pre--release-C8861A?style=flat-square" alt="release v0.1.4 pre-release"></a>
+  <a href="#status--roadmap"><img src="https://img.shields.io/badge/release-v0.1.5%20%C2%B7%20pre--release-C8861A?style=flat-square" alt="release v0.1.5 pre-release"></a>
   <a href="#jurisdictions--data-sources"><img src="https://img.shields.io/badge/statutes-7%2C147-C8861A?style=flat-square" alt="7147 official statutes"></a>
   <a href="#jurisdictions--data-sources"><img src="https://img.shields.io/badge/jurisdictions-CN%20%C2%B7%20JP%20%C2%B7%20KR%20%C2%B7%20SG-5EA9C9?style=flat-square" alt="China Japan Korea Singapore"></a>
   <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-274%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 274 passed 4 skipped"></a>
@@ -310,7 +310,7 @@ Two logo files carry the current mark. `assets/logo.svg` is the static vector ma
 
 ## Status & Roadmap
 
-**v0.1.4 is a pre-release.** The engine, the mock court, the plain-language layer, the fact pipeline and the data pipeline are working and tested. The interface is available in Simplified Chinese only.
+**v0.1.5 is a pre-release.** The engine, the mock court, the plain-language layer, the fact pipeline and the data pipeline are working and tested. The interface is available in Simplified Chinese only.
 
 ### In progress
 

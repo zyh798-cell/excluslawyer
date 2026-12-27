@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <a href="#상태-및-로드맵"><img src="https://img.shields.io/badge/release-v0.1.4%20%C2%B7%20pre--release-C8861A?style=flat-square" alt="release v0.1.4 pre-release"></a>
+  <a href="#상태-및-로드맵"><img src="https://img.shields.io/badge/release-v0.1.5%20%C2%B7%20pre--release-C8861A?style=flat-square" alt="release v0.1.5 pre-release"></a>
   <a href="#관할과-데이터-소스"><img src="https://img.shields.io/badge/statutes-7%2C147-C8861A?style=flat-square" alt="7147 official statutes"></a>
   <a href="#관할과-데이터-소스"><img src="https://img.shields.io/badge/jurisdictions-CN%20%C2%B7%20JP%20%C2%B7%20KR%20%C2%B7%20SG-5EA9C9?style=flat-square" alt="China Japan Korea Singapore"></a>
   <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-274%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 274 passed 4 skipped"></a>
@@ -310,7 +310,7 @@ excluslawyer/
 
 ## 상태 및 로드맵
 
-**v0.1.4은 프리릴리스입니다.** 엔진, 모의 법정, 평이한 설명 레이어, 사실 파이프라인, 데이터 파이프라인은 동작하고 테스트를 통과했습니다. 인터페이스는 현재 간체 중국어로만 제공됩니다.
+**v0.1.5은 프리릴리스입니다.** 엔진, 모의 법정, 평이한 설명 레이어, 사실 파이프라인, 데이터 파이프라인은 동작하고 테스트를 통과했습니다. 인터페이스는 현재 간체 중국어로만 제공됩니다.
 
 ### 진행 중
 
