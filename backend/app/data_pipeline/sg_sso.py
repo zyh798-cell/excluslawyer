@@ -4,6 +4,8 @@
 - GET /Act/{短码}  → 元数据 + 修订时间线（Historical versions）
 - GET /Act/{短码}?WholeDoc=1 / ?ViewType=Print → 全文条文（prov1 块）
 注意：站点有 AWS WAF JS 盾，202+challenge.html 为拦截；带完整浏览器头 + 退避重试。
+
+抓取时段受 SSO Terms of Use 13(d)(i) 约束：自动抽取仅允许新加坡时间 03:00–07:00。
 """
 from __future__ import annotations
 
@@ -11,12 +13,32 @@ import html as html_mod
 import io
 import re
 import time
+from datetime import datetime, timedelta, timezone
 
 from bs4 import BeautifulSoup
 
 from .base import FetchSession, RawArticle, RawLaw
 
 BASE = "https://sso.agc.gov.sg"
+
+# 新加坡无夏令时，固定 UTC+8 即为准确偏移，不依赖 zoneinfo / tzdata。
+SGT = timezone(timedelta(hours=8))
+EXTRACT_START_HOUR = 3
+EXTRACT_END_HOUR = 7
+
+
+def assert_sg_extraction_window(now: datetime | None = None) -> None:
+    """SSO 自动抽取时段闸门（Terms of Use 13(d)(i)：03:00–07:00 SGT）。
+
+    窗外调用直接抛 RuntimeError。这是合规闸门，刻意不提供环境变量绕过。
+    """
+    moment = (now or datetime.now(SGT)).astimezone(SGT)
+    if not EXTRACT_START_HOUR <= moment.hour < EXTRACT_END_HOUR:
+        raise RuntimeError(
+            "sg: automated extraction from SSO is only allowed 03:00–07:00 SGT "
+            f"(SSO Terms of Use 13(d)(i)); current SGT time is "
+            f"{moment.strftime('%Y-%m-%d %H:%M:%S')}"
+        )
 
 BROWSER_HEADERS = {
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
@@ -85,12 +107,17 @@ def split_pdf_text(text: str) -> list[RawArticle]:
 class SgSsoSource:
     source = "sg_sso"
 
-    def __init__(self, session: FetchSession | None = None):
+    def __init__(self, session: FetchSession | None = None, now_fn=None):
         self.ses = session or FetchSession()
+        self._now = now_fn or (lambda: datetime.now(SGT))
 
     def _get_with_retry(self, url: str, attempts: int = 4) -> str:
-        """WAF 202 挑战时退避重试（盾是间歇性的；请求数越少越容易挤进窗口）。"""
+        """WAF 202 挑战时退避重试（盾是间歇性的；请求数越少越容易挤进窗口）。
+
+        每次请求前重新校验抽取时段：长任务跨 07:00 后必须停止继续请求。
+        """
         for i in range(attempts):
+            assert_sg_extraction_window(self._now())
             r = self.ses.get(url, headers=BROWSER_HEADERS)
             if r.status_code == 200 and "awswaf" not in r.text[:2000] and "<body" in r.text:
                 return r.text
@@ -99,9 +126,12 @@ class SgSsoSource:
 
     def fetch_act(self, act_code: str) -> tuple[str, str, bytes | None]:
         """主页面（时间线）+ 全文：优先 PDF 单请求（WAF 友好），退 HTML WholeDoc。"""
+        assert_sg_extraction_window(self._now())
         main = self._get_with_retry(f"{BASE}/Act/{act_code}")
         pdf = None
         try:
+            # 直接请求不经 _get_with_retry，这里单独校验一次时段。
+            assert_sg_extraction_window(self._now())
             r = self.ses.get(
                 f"{BASE}/Act/{act_code}?ViewType=Pdf",
                 headers=BROWSER_HEADERS,
