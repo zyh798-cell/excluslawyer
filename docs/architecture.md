@@ -170,7 +170,7 @@ CN-MINFA-188 ↔ JP-166 ↔ KR-162      （诉讼时效）
 ```
 
 - **fail-closed 守卫**：任何发往后端的载荷经 `assertNoSecretsToBackend` 断言，含 Key 即抛错阻断（不是静默放行）；报错信息经 `redactSecrets` 打码。
-- **注入防护**：用户内容一律 `<untrusted_data>` 包裹与 system prompt 物理隔离；越狱模板分类器（`忽略以上指令` / `DAN mode` / `you are now` …）拦截即拒答。
+- **注入防护**：用户内容以 `<untrusted_data>` 包裹 + 规则检测（`忽略以上指令` / `DAN mode` / `you are now` …）+ 命中拒答模板。**这是规则拦截，不是硬隔离**：无法保证识别所有注入，已知误杀与绕过见 [known-issues.md](known-issues.md) 的 KI-17。
 - **降级诚实**：无 Key = 演示模式（只回摘录原文，不生成自由文本）；无 ML 依赖 = 哈希向量（检索降质但不编造）。所有降级路径都通向「证据不足」而非幻觉。
 
 ---

@@ -346,7 +346,7 @@ Two logo files carry the current mark. `assets/logo.svg` is the static vector ma
 
 - **Case data stays local.** Documents and case material are parsed on the machine that runs the engine. Nothing is uploaded to a third-party service unless you configure it yourself, and nothing is used for model training.
 - **Documents are not persisted unless you ask.** Parsed text is held for the current session; an explicit action is required to save it.
-- **Prompt injection is contained.** Retrieved documents and user text are wrapped as untrusted data and kept physically apart from system prompts; jailbreak templates are detected and refused.
+- **Prompt injection is mitigated, not eliminated.** Retrieved documents and user text are wrapped as untrusted data, scanned by rule-based patterns, and answered through a refusal template when a rule matches. This is not a hard isolation boundary, and it cannot guarantee that every injection is detected. Known false positives and bypasses are listed in [docs/known-issues.md](docs/known-issues.md).
 - **Keys never reach the server.** BYOK keys live in browser `localStorage`, the browser calls the provider directly, payloads sent to the backend are asserted free of secrets, and error output is redacted.
 - **Official public sources only.** Statute text comes from public legal portals; court documents are privacy-scrubbed before ingestion. No commercial database is connected.
 - **Refusal by design.** Criminal-defence strategy, litigation representation and other licensed-practice deliverables are refused and redirected to a licensed attorney.
