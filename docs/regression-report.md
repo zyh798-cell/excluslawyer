@@ -4,6 +4,9 @@
 >
 > 生成时间：2026-11-16（任务③） / 2026-11-17（场景化入口 P0） / 2026-11-18（大白话解释层 + **v0.1.0 发布核验** + **品牌更名 EXCLUSLAWYER**） · 环境：Windows 11 / Python 3.13.12 / Node 22.22.2（Next.js 14.2.5）
 > 测试解释器：Python 3.13.12（发行版内置解释器，路径形如 `<home>/.workbuddy/binaries/python/versions/<version>/python.exe`）
+>
+> **历史归档（2026-12-28）**：本文为 v0.1.0 时期的核验记录，**口径以最新 `docs/eval.md` 与本文「当前基线（v0.1.3，2026-12-28）」节为准**。
+> 文中指标称谓已按最新口径更新（「虚构引用率」＝引用 ID 不在官方法条库的比例），早期数字保留作历史对照。
 
 ---
 
@@ -65,7 +68,7 @@ python -m pytest tests/test_trial_graph.py -q   # 11 passed
 | --- | --- | --- |
 | 行为闸门（refusal/insufficient/grounded） | 100 / 100 | 全通过 |
 | 引用召回 citation_recall | 100 % | ≥ 98 % |
-| 幻觉率 hallucination_rate | **0 %** | ≤ 3 % |
+| 虚构引用率 hallucination_rate（引用 ID 不在官方法条库） | **0 %** | ≤ 3 % |
 | 结论-证据一致性（NLI 非 degraded 比例） | 100 % | ≥ 90 % |
 | 时效判定准确率 timeliness_accuracy | 100 % | ≥ 99 % |
 

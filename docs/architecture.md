@@ -124,7 +124,7 @@ CN-MINFA-188 ↔ JP-166 ↔ KR-162      （诉讼时效）
 
 **合并入库**：`scripts/fetch_statutes.py --jur --ingest`
 - 空 `--jur` = 不联网，只重建合并 + 灌库（退出码 2 是「抓取成功 0/0」门禁误报，产出正常）。
-- 最终 `data/official/official_statutes.json`：**7,054 条**唯一 ID —— CN 2,338 / JP 2,610（含 134 附則）/ KR 1,856 / SG 250（CONS 107 + CRTPA 9 + EmA 71 + SGA 63）。
+- 最终 `data/official/official_statutes.json`：**7,147 条**唯一 ID —— CN 2,392 / JP 2,610（含 134 附則）/ KR 1,856 / SG 289（宪法 107 + 雇佣法 71 + 货物买卖法 63 + 时效法 39 + 第三方权利法 9）。
 - 向量灌库 upsert 按 `id` 覆盖，重复入库幂等。
 
 ---

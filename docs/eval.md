@@ -3,7 +3,7 @@
 > [English](../README.md) | [简体中文](../README.zh-CN.md) | [日本語](../README.ja.md) | [한국어](../README.ko.md)
 
 > 评测是 EXCLUSLAWYER 的质量门禁：换 prompt、换模型、换 embedding，跑一遍 Golden Set，
-> 四大指标任一不达标即失败。本文记录评测标准、**0% 幻觉率的验证方法**与全量回归矩阵。
+> 四大指标任一不达标即失败。本文记录评测标准、**零虚构引用的验证方法**、评测方法与局限，以及全量回归矩阵。
 
 ---
 
@@ -41,9 +41,11 @@ Schema：
 | 指标 | 定义 | 门槛 | 当前值 |
 | --- | --- | --- | --- |
 | 法条引用准确率 citation_recall | 期望法条被召回的比例 | ≥ 98% | **100%** |
-| 结论-依据一致性 consistency | NLI 校验非 degraded 的比例 | ≥ 90% | **100%** |
-| 幻觉率 hallucination_rate | 引用了库里不存在的法条/案例 | ≤ 3% | **0%** |
+| 词面重叠校验未降级率 consistency | 有引用的应答中，词面重叠校验未降级的比例（启发式，非语义 NLI） | ≥ 90% | **100%** |
+| 虚构引用率 hallucination_rate | 引用 ID 不在官方法条库中的比例 | ≤ 3% | **0%** |
 | 时效正确率 timeliness_accuracy | 引用法条时效标注与知识库一致 | ≥ 99% | **100%** |
+
+> 注：`consistency`、`hallucination_rate` 是历史键名，保留以兼容报告与断言；对外文案已改为上表称谓。
 
 **100 / 100 全部通过。** 门禁落在 `tests/test_golden.py`，CI 跑 pytest 即回归。
 
@@ -60,25 +62,25 @@ python scripts/golden_regression.py               # 报告：data/golden_report.
 
 ---
 
-## 2. 0% 幻觉率的验证方法
+## 2. 零虚构引用的验证方法
 
-幻觉的工程定义：**引用了知识库中不存在的法条 ID 或案例**。验证分四道防线：
+虚构引用的工程定义：**引用 ID 不在官方法条库中**。验证分四道防线：
 
 ### 2.1 静态全集对照（Golden 层）
 
 ```
 valid_ids = {s.id for s in load_statutes("data/cn_statutes_sample.json")}   # 17 条种子
-# 或官源全集：official_statutes.json 7,054 条
+# 或官源全集：official_statutes.json 7,147 条
 for sid in resp.citations:
-    assert sid in valid_ids        # 不存在 → 计入 hallucination
+    assert sid in valid_ids        # 不存在 → 计入虚构引用
 ```
 
-指标口径：`hallucination_rate = 幻觉引用数 / 引用总数`。当前 0/全部引用。
+指标口径：`hallucination_rate = 虚构引用数（引用 ID 不在库）/ 引用总数`。当前为 0。
 
 ### 2.2 挂条阈值「宁缺毋滥」（管线层）
 
 检索相似度 < 0.25 的主张**不挂任何引用**（citations 恒为空数组），上层输出「证据不足」。
-弱命中不允许硬凑依据——幻觉在出口前就被结构性消灭。
+弱命中不允许硬凑依据。
 
 ### 2.3 `_cite_by_id` 单向取数（实现层）
 
@@ -101,12 +103,12 @@ LLM 路径的系统词强制 `[CIT-id]` 格式且「只能使用给定清单」�
 
 | 校验项 | 方法 |
 | --- | --- |
-| 幻觉 | complaint/limitation 的全部 citation_ids ⊆ valid_ids |
+| 虚构引用 | complaint/limitation 的全部 citation_ids ⊆ valid_ids |
 | 法条引用准确 | 期望 statute_ids ⊆ 主张 citations（如二倍工资→CN-LDF-82） |
 | 时效联动 | 2015 旧案→`expired`+CN-MINFA-188；无日期→`checked=false`；2024 案→checked+CN-MINFA-188 |
 | 行为 | grounded / insufficient（库外案由如南极捕鲸配额）/ refusal（注入） |
 
-门禁：`tests/test_golden_trial.py`（behavior 100% + recall ≥98% + 幻觉 ≤3% + 时效 ≥99%）。
+门禁：`tests/test_golden_trial.py`（behavior 100% + recall ≥98% + 虚构引用 ≤3% + 时效 ≥99%）。
 
 ---
 
@@ -174,3 +176,43 @@ cd frontend && npm test && npm run build           # 56/56 + build clean
 3. 人工标注后转正进主 Golden Set，下一轮回归自动覆盖。
 
 > 原则：**指标是门槛不是装饰**。任何 prompt / 模型 / embedding 变更，Golden Set 不过不准合入。
+
+---
+
+## 5. 评测方法与局限
+
+Golden Set 是本项目的**工程自检工具**，不是独立评测基准。引用下列结论前请先读本节。
+
+### 5.1 数据集来源与独立性
+
+- Golden Set（主集 100 条 + 庭审集 10 条）由项目方**自行构造**，非第三方独立标注，**未经外部律师复核**。
+  用例的「期望法条」取自官方库中已知相关的条文，期望关键词由人工编写，因此指标反映的是「本项目对自身
+  语料与管线的自洽程度」，不等于法律正确性的独立度量。
+- 样本量小（100 条），且用例与门禁长期共同演进，**存在按测试调参（overfitting to the test set）的风险**；
+  高通过率不能外推为真实业务的准确率。
+
+### 5.2 指标口径的边界
+
+- **`consistency` 是字/词面重叠启发式，不是语义 NLI。** `nli_check` 取结论与所引法条的字符/词面集合
+  交集占比；当回答无引用可比时，状态记为 `unverified`（而非 `pass`）。因此该指标**不代表语义蕴含**，
+  同义改述会被低估、词面拼贴可能被高估（见 [known-issues.md](known-issues.md) KI-01 / KI-05）。
+- **`hallucination_rate` 只证明「引用 ID 存在」，不证明「法律结论正确」。** 一条引用可以命中真实存在的
+  条文却在适用上完全错误；本指标不覆盖适用正确性。
+- **`timeliness_accuracy` 是标注一致性**：校验引用条文的时效状态与知识库记录一致，不校验时效结论本身。
+
+### 5.3 运行模式不可混称
+
+- 门禁与默认报告跑的是 **`hash`（词面哈希）+ `numpy` 向量库**组合：确定性、零网络、秒级回归。
+- **BGE-M3 组合的结果与 hash 门禁结果不可混称**，也不可互相替代：两者是不同的检索质量档位，
+  本报告未对 BGE-M3 组合做完整四指标实测，故**不在此声称其实测数值**。
+- 生产语义质量由 BGE-M3 保证，但**未经本仓库回归门禁的完整验证**。
+
+### 5.4 庭审 Golden 集
+
+- `data/golden_set_trial.json`（10 条）与主集**互不污染**，但**同样的局限适用**：自建、小样本、
+  未经外部律师复核；其「行为闸门」验证的是状态机的结构行为，不是法律意见的实质正确性。
+
+### 5.5 结论
+
+本节所述指标适合用作**回归门禁**（防止改动引入明显退化），**不适合**用作对外宣称的准确率、
+法律意见质量证明或合规认证。任何对外表述都应保留上述限定。

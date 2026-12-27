@@ -57,7 +57,7 @@ The workbench is designed for two settings: research and study on a private mach
 | **Jurisdictions** | China · Japan · Korea · Singapore |
 | **Backend suite** | 224 passed · 4 skipped · 0 failed |
 | **Frontend suite** | 105 passed · 2 skipped · 0 failed |
-| **Hallucination rate** | 0 % on the 100-case Golden Set |
+| **Fabricated citation rate** | 0 % on the 100-case Golden Set |
 | **Deployment** | Docker Compose, or run from source |
 | **Keys** | Optional — BYOK stays in the browser |
 
@@ -67,7 +67,7 @@ The workbench is designed for two settings: research and study on a private mach
 
 Everything listed here ships in this repository and is exercised by the test suite.
 
-**Grounded retrieval with a hallucination gate.** Official statute text is embedded and reranked through two interchangeable paths: a dependency-free hashing embedder that works fully offline, and BGE-M3 with bge-reranker-v2-m3 for production quality. A candidate survives only if its character 2-gram overlap with the query reaches 0.08, or its semantic similarity reaches 0.35. Time status weights the ranking (effective 1.0 · amended 0.85 · unknown 0.7 · repealed 0.3) — repealed provisions are down-weighted and labelled, never silently deleted.
+**Grounded retrieval with a citation validation gate.** Official statute text is embedded and reranked through two interchangeable paths: a dependency-free hashing embedder that works fully offline, and BGE-M3 with bge-reranker-v2-m3 for production quality. A candidate survives only if its character 2-gram overlap with the query reaches 0.08, or its semantic similarity reaches 0.35. Time status weights the ranking (effective 1.0 · amended 0.85 · unknown 0.7 · repealed 0.3) — repealed provisions are down-weighted and labelled, never silently deleted.
 
 **Consult state machine.** A LangGraph workflow runs fact structuring → retrieval → adversarial dual-view → NLI verification → opinion assembly, with an interrupt before any conclusion that failed verification is published. The operator can approve or reject; a checkpoint store keeps the session resumable.
 
@@ -96,9 +96,9 @@ Everything listed here ships in this repository and is exercised by the test sui
 | Metric | Result | Gate |
 | --- | --- | --- |
 | Golden Set, main set (100 cases) | **100 / 100** behaviour gates passed | all pass |
-| Hallucination rate | **0 %** | ≤ 3 % |
+| Fabricated citation rate (citation IDs not in the corpus) | **0 %** | ≤ 3 % |
 | Citation recall | **100 %** | ≥ 98 % |
-| Conclusion-evidence consistency (NLI) | **100 %** | ≥ 90 % |
+| Lexical support check not degraded (heuristic, not semantic NLI) | **100 %** | ≥ 90 % |
 | Timeliness accuracy | **100 %** | ≥ 99 % |
 | Mock-trial Golden Set (10 cases) | all gates passed, four metrics within threshold | — |
 | Backend suite (pytest) | **224 passed · 4 skipped · 0 failed** | 0 failed |
@@ -189,7 +189,7 @@ flowchart TB
 | China | 2,392 | [flk.npc.gov.cn](https://flk.npc.gov.cn) | National laws and administrative regulations; `sxx` flag distinguishes repealed / previous / current |
 | Japan | 2,610 | [laws.e-gov.go.jp](https://laws.e-gov.go.jp) | e-Gov law search, including 134 supplementary provisions (`附則`) |
 | Korea | 1,856 | [law.go.kr](https://law.go.kr) | Korean Law Information Centre; the constitution is stored under its official name |
-| Singapore | 289 | [sso.agc.gov.sg](https://sso.agc.gov.sg) | Singapore Statutes Online: Constitution 107, Contracts 107, CRTPA 9, Employment Act 71, Sale of Goods 63, Limitation Act 1959 39 |
+| Singapore | 289 | [sso.agc.gov.sg](https://sso.agc.gov.sg) | Singapore Statutes Online: Constitution 107, Employment Act 71, Sale of Goods Act 63, Limitation Act 39, CRTPA 9 |
 
 China, Japan and Korea share one mainland-law schema, so a concept such as limitation periods can be queried across all three. Singapore is common law and carries a separate precedent layer, anchored to judgements rather than to code articles.
 
@@ -233,7 +233,7 @@ npm install
 npm run dev
 ```
 
-Without `requirements-ml.txt` the engine still runs end to end: embeddings fall back to hashing vectors and the language model enters citation-only demo mode. Degraded, yes — but never hallucinating.
+Without `requirements-ml.txt` the engine still runs end to end: embeddings fall back to hashing vectors and the language model enters citation-only demo mode. Degraded, yes — but it never invents statute citations.
 
 Model cache / mirror / offline variables are optional — configure them per the commented examples in `.env.example`.
 
@@ -298,7 +298,7 @@ excluslawyer/
 | [docs/plain-explain.md](docs/plain-explain.md) | Plain-language layer: mode toggle, generation rules, section layout, 26-term glossary |
 | [docs/mock-court.md](docs/mock-court.md) | Mock-court state machine, seven trial phases, evidence and limitation mechanisms, MD and PDF export |
 | [docs/mock-trial.md](docs/mock-trial.md) | Implementation notes: checkpointer serialisation, SSE framing, export schema |
-| [docs/eval.md](docs/eval.md) | Golden Set methodology, hallucination verification, regression matrix |
+| [docs/eval.md](docs/eval.md) | Golden Set methodology, citation validation & limitations, regression matrix |
 | [docs/regression-report.md](docs/regression-report.md) | Regression report of the current iteration: test counts, build output, Lighthouse results, manual verification matrix |
 | [docs/known-issues.md](docs/known-issues.md) | Known-issue list: symptom, root cause, impact, remediation plan, status per item |
 | [docs/deployment.md](docs/deployment.md) | Deployment notes: reverse proxy, client IP / trusted proxies, rate-limit scope (single worker), multi-worker Redis |
