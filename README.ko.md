@@ -23,10 +23,10 @@
 </p>
 
 <p align="center">
-  <a href="#상태-및-로드맵"><img src="https://img.shields.io/badge/release-v0.1.3%20%C2%B7%20pre--release-C8861A?style=flat-square" alt="release v0.1.3 pre-release"></a>
+  <a href="#상태-및-로드맵"><img src="https://img.shields.io/badge/release-v0.1.4%20%C2%B7%20pre--release-C8861A?style=flat-square" alt="release v0.1.4 pre-release"></a>
   <a href="#관할과-데이터-소스"><img src="https://img.shields.io/badge/statutes-7%2C147-C8861A?style=flat-square" alt="7147 official statutes"></a>
   <a href="#관할과-데이터-소스"><img src="https://img.shields.io/badge/jurisdictions-CN%20%C2%B7%20JP%20%C2%B7%20KR%20%C2%B7%20SG-5EA9C9?style=flat-square" alt="China Japan Korea Singapore"></a>
-  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-265%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 265 passed 4 skipped"></a>
+  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-274%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 274 passed 4 skipped"></a>
   <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/vitest-105%20passed%20%C2%B7%202%20skipped-5EA9C9?style=flat-square" alt="frontend 105 passed 2 skipped"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-AGPL--3.0-5EA9C9?style=flat-square" alt="code license AGPL-3.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/dataset%20annotations-CC%20BY--NC%204.0-5EA9C9?style=flat-square" alt="dataset annotations CC BY-NC 4.0"></a>
@@ -55,7 +55,7 @@ EXCLUSLAWYER는 채팅 래퍼가 아니라 법률 추론 엔진입니다. 공식
 | --- | --- |
 | **입고 조문** | 7,147건, 모두 공식 공개 출처 기준 |
 | **관할** | 중국 · 일본 · 한국 · 싱가포르 |
-| **백엔드 테스트** | 265 passed · 4 skipped · 0 failed |
+| **백엔드 테스트** | 274 passed · 4 skipped · 0 failed |
 | **프론트엔드 테스트** | 105 passed · 2 skipped · 0 failed |
 | **허위 인용률** | 100건 Golden Set에서 인용 ID가 법령 라이브러리에 없을 비율 0 % |
 | **배포** | Docker Compose 또는 소스 실행 |
@@ -101,7 +101,7 @@ EXCLUSLAWYER는 채팅 래퍼가 아니라 법률 추론 엔진입니다. 공식
 | 어면 중복 근거 검증(히어리스틱, 의미 NLI 아님) | **100 %** | ≥ 90 % |
 | 시효 판정 정확도 | **100 %** | ≥ 99 % |
 | 법정 Golden Set(10건) | 행동 게이트 전부 통과, 4개 지표 모두 기준 이내 | — |
-| 백엔드 테스트(pytest) | **265 passed · 4 skipped · 0 failed** | 0 failed |
+| 백엔드 테스트(pytest) | **274 passed · 4 skipped · 0 failed** | 0 failed |
 | 프론트엔드 테스트(vitest) | 11 파일에 걸쳐 **105 passed · 2 skipped** | 0 failed |
 | 프로덕션 빌드(`next build`) | **exit 0 · 0 경고** — `/` 30.3 kB, First Load 140 kB | — |
 | Lighthouse, 시나리오 페이지(`/`) | perf **0.99** · a11y **1.00** · LCP **2.0 s** · CLS **0** · TBT 90 ms | LCP < 2.5 s, CLS < 0.1 |
@@ -177,7 +177,7 @@ flowchart TB
 | 검색 | sentence-transformers(BGE-M3, bge-reranker-v2-m3) · pymilvus ≥ 3.0 · NumPy 폴백 | 두 개의 임베드 경로 — 오프라인 해시 또는 BGE-M3. 모델 호스트 접근 불가 시 재순위화를 벡터 유사도로 자동 격하 |
 | 문서 | pypdf ≥ 4.0 · reportlab ≥ 4.0 | 계약 스캔, 법조문 PDF 정제, 법정 기록 내보내기 |
 | 인프라 | Docker Compose · Redis 7 · Milvus 2.4.4(etcd + MinIO) · Neo4j 5.20 · Celery worker | minimal / full 두 프로파일 |
-| 테스트 | pytest 9.2.0 · vitest 2.1.9 · Lighthouse 12.8 · Playwright(Chromium) | 백엔드 269케이스, 프론트엔드 107케이스, 접근성과 성능 게이트 |
+| 테스트 | pytest 9.2.0 · vitest 2.1.9 · Lighthouse 12.8 · Playwright(Chromium) | 백엔드 278케이스, 프론트엔드 107케이스, 접근성과 성능 게이트 |
 | 런타임 | Python ≥ 3.11(실측 3.13.14) · Node 20 이상(실측 22.22.2) | 프론트엔드 툴체인에는 Node 22 권장 |
 
 ## 관할과 데이터 소스
@@ -274,7 +274,7 @@ excluslawyer/
 │   │   └── main.py
 │   ├── data/                # 조문 · Golden Set · 그래프 스냅샷(일부 git 제외)
 │   ├── scripts/             # fetch_statutes · ingest_cn · build_kg · golden_regression
-│   └── tests/               # 269케이스 수집 — 265 passed · 4 skipped
+│   └── tests/               # 278케이스 수집 — 274 passed · 4 skipped
 ├── frontend/
 │   ├── src/app/             # 라우트: / 와 /mock-trial
 │   ├── src/components/      # UI 컴포넌트
@@ -310,7 +310,7 @@ excluslawyer/
 
 ## 상태 및 로드맵
 
-**v0.1.3은 프리릴리스입니다.** 엔진, 모의 법정, 평이한 설명 레이어, 사실 파이프라인, 데이터 파이프라인은 동작하고 테스트를 통과했습니다. 인터페이스는 현재 간체 중국어로만 제공됩니다.
+**v0.1.4은 프리릴리스입니다.** 엔진, 모의 법정, 평이한 설명 레이어, 사실 파이프라인, 데이터 파이프라인은 동작하고 테스트를 통과했습니다. 인터페이스는 현재 간체 중국어로만 제공됩니다.
 
 ### 진행 중
 

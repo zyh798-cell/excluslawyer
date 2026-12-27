@@ -118,7 +118,7 @@ LLM 路径的系统词强制 `[CIT-id]` 格式且「只能使用给定清单」�
 
 ```
 cd backend && python -m pytest tests/ -q
-→ 265 passed · 4 skipped（共 269 例；skip = Neo4j Docker 专项，环境未起图库时跳过）
+→ 274 passed · 4 skipped（共 278 例；skip = Neo4j Docker 专项，环境未起图库时跳过）
 ```
 
 | 测试文件 | 覆盖 |
@@ -127,6 +127,7 @@ cd backend && python -m pytest tests/ -q
 | `test_facts.py` | 事实结构化四类 + 时间线排序 |
 | `test_opinion.py` | 五段式意见书 + 对抗六段 + 风险透明 |
 | `test_pipeline.py` | 数据管道 + **SG PDF 切分**（TOC/正文/Schedule/对照表/沿革边界、行内 Rule 并入、空置条） |
+| `test_sg_window.py` | **SG 抽取时段闸门 9 例**：SGT 02:59 / 03:00 / 06:59 / 07:00 边界、窗外零请求、窗内放行、重试期跨窗拦截 |
 | `test_retriever.py` | 双后端检索 + 2-gram 质量闸门 + 时效权重 |
 | `test_graph.py` | LangGraph 咨询状态机（中断恢复/注入/证据不足/NLI 降级） |
 | `test_trial_graph.py` | **庭审状态机 13 项**：全流程/双视角/溯源/证据+时效/过期挂起/快照恢复/导出/SSE/400·404 |
@@ -162,7 +163,7 @@ cd frontend && npm test
 ### 3.4 一键回归清单
 
 ```bash
-cd backend  && python -m pytest tests/ -q          # 265 passed · 4 skipped
+cd backend  && python -m pytest tests/ -q          # 274 passed · 4 skipped
 cd frontend && npm test && npm run build           # 105 passed · 2 skipped + build clean
 ```
 

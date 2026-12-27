@@ -20,12 +20,12 @@ SHARED_TOKENS = [
     ("corpus-jp", "2,610"),
     ("corpus-kr", "1,856"),
     ("corpus-sg", "289"),
-    # test baselines (backend 265/4, frontend 105/2, collected 269/107)
-    ("pytest-passed", "265"),
+    # test baselines (backend 274/4, frontend 105/2, collected 278/107)
+    ("pytest-passed", "274"),
     ("pytest-skipped", "4 skipped"),
     ("vitest-passed", "105"),
     ("vitest-skipped", "2 skipped"),
-    ("pytest-collected", "269"),
+    ("pytest-collected", "278"),
     ("vitest-collected", "107"),
     ("failed-count", "0 failed"),
     ("golden-behaviour", "100 / 100"),
@@ -58,7 +58,7 @@ SHARED_TOKENS = [
     ("logo-size", "120"),
     ("favicon-sizes", "16 / 24 / 32"),
     # versions
-    ("release", "v0.1.3"),
+    ("release", "v0.1.4"),
     ("python-version", "3.13.14"),
     ("node-version", "22.22.2"),
     ("next-version", "14.2.5"),

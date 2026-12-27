@@ -23,10 +23,10 @@
 </p>
 
 <p align="center">
-  <a href="#状态与路线图"><img src="https://img.shields.io/badge/release-v0.1.3%20%C2%B7%20pre--release-C8861A?style=flat-square" alt="release v0.1.3 pre-release"></a>
+  <a href="#状态与路线图"><img src="https://img.shields.io/badge/release-v0.1.4%20%C2%B7%20pre--release-C8861A?style=flat-square" alt="release v0.1.4 pre-release"></a>
   <a href="#法域与数据源"><img src="https://img.shields.io/badge/statutes-7%2C147-C8861A?style=flat-square" alt="7147 official statutes"></a>
   <a href="#法域与数据源"><img src="https://img.shields.io/badge/jurisdictions-CN%20%C2%B7%20JP%20%C2%B7%20KR%20%C2%B7%20SG-5EA9C9?style=flat-square" alt="China Japan Korea Singapore"></a>
-  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-265%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 265 passed 4 skipped"></a>
+  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-274%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 274 passed 4 skipped"></a>
   <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/vitest-105%20passed%20%C2%B7%202%20skipped-5EA9C9?style=flat-square" alt="frontend 105 passed 2 skipped"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-AGPL--3.0-5EA9C9?style=flat-square" alt="code license AGPL-3.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/dataset%20annotations-CC%20BY--NC%204.0-5EA9C9?style=flat-square" alt="dataset annotations CC BY-NC 4.0"></a>
@@ -55,7 +55,7 @@ EXCLUSLAWYER 是一套法律推理引擎，而不是一个聊天壳。它从官�
 | --- | --- |
 | **入库法条** | 7,147 条，全部来自官方源 |
 | **法域** | 中国 · 日本 · 韩国 · 新加坡 |
-| **后端测试** | 265 passed · 4 skipped · 0 failed |
+| **后端测试** | 274 passed · 4 skipped · 0 failed |
 | **前端测试** | 105 passed · 2 skipped · 0 failed |
 | **虚构引用率** | 100 条 Golden Set 上引用 ID 不在库的比例为 0 % |
 | **部署方式** | Docker Compose，或源码运行 |
@@ -101,7 +101,7 @@ EXCLUSLAWYER 是一套法律推理引擎，而不是一个聊天壳。它从官�
 | 词面重叠支撑校验未降级（启发式，非语义 NLI） | **100 %** | ≥ 90 % |
 | 时效判定准确率 | **100 %** | ≥ 99 % |
 | 庭审 Golden Set（10 例） | 行为闸门全过，四项指标在阈值内 | — |
-| 后端测试（pytest） | **265 passed · 4 skipped · 0 failed** | 0 failed |
+| 后端测试（pytest） | **274 passed · 4 skipped · 0 failed** | 0 failed |
 | 前端测试（vitest） | **105 passed · 2 skipped**，分布在 11 个测试文件 | 0 failed |
 | 生产构建（`next build`） | **exit 0 · 0 警告**——`/` 30.3 kB，First Load 140 kB | — |
 | Lighthouse，场景页（`/`） | perf **0.99** · a11y **1.00** · LCP **2.0 s** · CLS **0** · TBT 90 ms | LCP < 2.5 s，CLS < 0.1 |
@@ -177,7 +177,7 @@ flowchart TB
 | 检索 | sentence-transformers（BGE-M3、bge-reranker-v2-m3）· pymilvus ≥ 3.0 · NumPy 兜底 | 两条嵌入路径——离线哈希或 BGE-M3；模型源不可达时重排自动退回向量相似度排序 |
 | 文档 | pypdf ≥ 4.0 · reportlab ≥ 4.0 | 合同扫描、法条 PDF 清洗、庭审记录导出 |
 | 基础设施 | Docker Compose · Redis 7 · Milvus 2.4.4（etcd + MinIO）· Neo4j 5.20 · Celery worker | 最小与完整两档 profile |
-| 测试 | pytest 9.2.0 · vitest 2.1.9 · Lighthouse 12.8 · Playwright（Chromium） | 后端 269 例、前端 107 例，含可访问性与性能闸门 |
+| 测试 | pytest 9.2.0 · vitest 2.1.9 · Lighthouse 12.8 · Playwright（Chromium） | 后端 278 例、前端 107 例，含可访问性与性能闸门 |
 | 运行时 | Python ≥ 3.11（实测 3.13.14）· Node 20+（实测 22.22.2） | 前端工具链建议 Node 22 |
 
 ## 法域与数据源
@@ -274,7 +274,7 @@ excluslawyer/
 │   │   └── main.py
 │   ├── data/                # 法条 · Golden Set · 图谱快照（部分被 git 忽略）
 │   ├── scripts/             # fetch_statutes · ingest_cn · build_kg · golden_regression
-│   └── tests/               # 收集 269 例 — 265 passed · 4 skipped
+│   └── tests/               # 收集 278 例 — 274 passed · 4 skipped
 ├── frontend/
 │   ├── src/app/             # 路由：/ 与 /mock-trial
 │   ├── src/components/      # 界面组件
@@ -310,7 +310,7 @@ excluslawyer/
 
 ## 状态与路线图
 
-**v0.1.3 是预发布版本。** 引擎、模拟法庭、白话解释层、事实管线与数据管道均已跑通并有测试覆盖。界面目前仅有简体中文。
+**v0.1.4 是预发布版本。** 引擎、模拟法庭、白话解释层、事实管线与数据管道均已跑通并有测试覆盖。界面目前仅有简体中文。
 
 ### 进行中
 

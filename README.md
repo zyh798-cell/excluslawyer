@@ -23,10 +23,10 @@
 </p>
 
 <p align="center">
-  <a href="#status--roadmap"><img src="https://img.shields.io/badge/release-v0.1.3%20%C2%B7%20pre--release-C8861A?style=flat-square" alt="release v0.1.3 pre-release"></a>
+  <a href="#status--roadmap"><img src="https://img.shields.io/badge/release-v0.1.4%20%C2%B7%20pre--release-C8861A?style=flat-square" alt="release v0.1.4 pre-release"></a>
   <a href="#jurisdictions--data-sources"><img src="https://img.shields.io/badge/statutes-7%2C147-C8861A?style=flat-square" alt="7147 official statutes"></a>
   <a href="#jurisdictions--data-sources"><img src="https://img.shields.io/badge/jurisdictions-CN%20%C2%B7%20JP%20%C2%B7%20KR%20%C2%B7%20SG-5EA9C9?style=flat-square" alt="China Japan Korea Singapore"></a>
-  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-265%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 265 passed 4 skipped"></a>
+  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-274%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 274 passed 4 skipped"></a>
   <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/vitest-105%20passed%20%C2%B7%202%20skipped-5EA9C9?style=flat-square" alt="frontend 105 passed 2 skipped"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-AGPL--3.0-5EA9C9?style=flat-square" alt="code license AGPL-3.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/dataset%20annotations-CC%20BY--NC%204.0-5EA9C9?style=flat-square" alt="dataset annotations CC BY-NC 4.0"></a>
@@ -55,7 +55,7 @@ The workbench is designed for two settings: research and study on a private mach
 | --- | --- |
 | **Statutes ingested** | 7,147 from official sources |
 | **Jurisdictions** | China · Japan · Korea · Singapore |
-| **Backend suite** | 265 passed · 4 skipped · 0 failed |
+| **Backend suite** | 274 passed · 4 skipped · 0 failed |
 | **Frontend suite** | 105 passed · 2 skipped · 0 failed |
 | **Fabricated citation rate** | 0 % on the 100-case Golden Set |
 | **Deployment** | Docker Compose, or run from source |
@@ -101,7 +101,7 @@ Everything listed here ships in this repository and is exercised by the test sui
 | Lexical support check not degraded (heuristic, not semantic NLI) | **100 %** | ≥ 90 % |
 | Timeliness accuracy | **100 %** | ≥ 99 % |
 | Mock-trial Golden Set (10 cases) | all gates passed, four metrics within threshold | — |
-| Backend suite (pytest) | **265 passed · 4 skipped · 0 failed** | 0 failed |
+| Backend suite (pytest) | **274 passed · 4 skipped · 0 failed** | 0 failed |
 | Frontend suite (vitest) | **105 passed · 2 skipped** across 11 files | 0 failed |
 | Production build (`next build`) | **exit 0 · 0 warnings** — `/` 30.3 kB, First Load 140 kB | — |
 | Lighthouse, scenario page (`/`) | perf **0.99** · a11y **1.00** · LCP **2.0 s** · CLS **0** · TBT 90 ms | LCP < 2.5 s, CLS < 0.1 |
@@ -177,7 +177,7 @@ flowchart TB
 | Retrieval | sentence-transformers (BGE-M3, bge-reranker-v2-m3) · pymilvus ≥ 3.0 · NumPy fallback | Two embedder paths — offline hashing or BGE-M3; reranker degrades to vector similarity if the model host is unreachable |
 | Documents | pypdf ≥ 4.0 · reportlab ≥ 4.0 | Contract scanning, statute PDF de-pollution, trial-record export |
 | Infrastructure | Docker Compose · Redis 7 · Milvus 2.4.4 (etcd + MinIO) · Neo4j 5.20 · Celery worker | Minimal and full profiles |
-| Testing | pytest 9.2.0 · vitest 2.1.9 · Lighthouse 12.8 · Playwright (Chromium) | 269 backend cases, 107 frontend cases, accessibility and performance gates |
+| Testing | pytest 9.2.0 · vitest 2.1.9 · Lighthouse 12.8 · Playwright (Chromium) | 278 backend cases, 107 frontend cases, accessibility and performance gates |
 | Runtime | Python ≥ 3.11 (verified on 3.13.14) · Node 20+ (verified on 22.22.2) | Node 22 recommended for the frontend toolchain |
 
 ## Jurisdictions & Data Sources
@@ -274,7 +274,7 @@ excluslawyer/
 │   │   └── main.py
 │   ├── data/                # statutes · golden sets · KG snapshot (partly git-ignored)
 │   ├── scripts/             # fetch_statutes · ingest_cn · build_kg · golden_regression
-│   └── tests/               # 269 collected cases — 265 passed · 4 skipped
+│   └── tests/               # 278 collected cases — 274 passed · 4 skipped
 ├── frontend/
 │   ├── src/app/             # routes: / and /mock-trial
 │   ├── src/components/      # UI components
@@ -310,7 +310,7 @@ Two logo files carry the current mark. `assets/logo.svg` is the static vector ma
 
 ## Status & Roadmap
 
-**v0.1.3 is a pre-release.** The engine, the mock court, the plain-language layer, the fact pipeline and the data pipeline are working and tested. The interface is available in Simplified Chinese only.
+**v0.1.4 is a pre-release.** The engine, the mock court, the plain-language layer, the fact pipeline and the data pipeline are working and tested. The interface is available in Simplified Chinese only.
 
 ### In progress
 

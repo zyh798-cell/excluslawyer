@@ -23,10 +23,10 @@
 </p>
 
 <p align="center">
-  <a href="#ステータスとロードマップ"><img src="https://img.shields.io/badge/release-v0.1.3%20%C2%B7%20pre--release-C8861A?style=flat-square" alt="release v0.1.3 pre-release"></a>
+  <a href="#ステータスとロードマップ"><img src="https://img.shields.io/badge/release-v0.1.4%20%C2%B7%20pre--release-C8861A?style=flat-square" alt="release v0.1.4 pre-release"></a>
   <a href="#法域とデータソース"><img src="https://img.shields.io/badge/statutes-7%2C147-C8861A?style=flat-square" alt="7147 official statutes"></a>
   <a href="#法域とデータソース"><img src="https://img.shields.io/badge/jurisdictions-CN%20%C2%B7%20JP%20%C2%B7%20KR%20%C2%B7%20SG-5EA9C9?style=flat-square" alt="China Japan Korea Singapore"></a>
-  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-265%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 265 passed 4 skipped"></a>
+  <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-274%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 274 passed 4 skipped"></a>
   <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/vitest-105%20passed%20%C2%B7%202%20skipped-5EA9C9?style=flat-square" alt="frontend 105 passed 2 skipped"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-AGPL--3.0-5EA9C9?style=flat-square" alt="code license AGPL-3.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/dataset%20annotations-CC%20BY--NC%204.0-5EA9C9?style=flat-square" alt="dataset annotations CC BY-NC 4.0"></a>
@@ -55,7 +55,7 @@ EXCLUSLAWYER はチャットラッパーではなく、リーガル推論エン�
 | --- | --- |
 | **登録法条数** | 7,147（すべて公式ソース由来） |
 | **法域** | 中国 · 日本 · 韓国 · シンガポール |
-| **バックエンドテスト** | 265 passed · 4 skipped · 0 failed |
+| **バックエンドテスト** | 274 passed · 4 skipped · 0 failed |
 | **フロントエンドテスト** | 105 passed · 2 skipped · 0 failed |
 | **架空引用率** | 100 件の Golden Set で、引用 ID が法令ライブラリに存在しない割合 0 % |
 | **デプロイ** | Docker Compose、またはソースから実行 |
@@ -101,7 +101,7 @@ EXCLUSLAWYER はチャットラッパーではなく、リーガル推論エン�
 | 語面重複の裏付け検証（ヒューリスティック、意味 NLI ではない） | **100 %** | ≥ 90 % |
 | 時効判定の正確性 | **100 %** | ≥ 99 % |
 | 法廷 Golden Set（10 例） | 挙動ゲート通過、4 指標ともしきい値内 | — |
-| バックエンドテスト（pytest） | **265 passed · 4 skipped · 0 failed** | 0 failed |
+| バックエンドテスト（pytest） | **274 passed · 4 skipped · 0 failed** | 0 failed |
 | フロントエンドテスト（vitest） | **105 passed · 2 skipped**、11 ファイル | 0 failed |
 | 本番ビルド（`next build`） | **exit 0 · 警告 0 件**——`/` 30.3 kB、First Load 140 kB | — |
 | Lighthouse、シナリオページ（`/`） | perf **0.99** · a11y **1.00** · LCP **2.0 s** · CLS **0** · TBT 90 ms | LCP < 2.5 s、CLS < 0.1 |
@@ -177,7 +177,7 @@ flowchart TB
 | 検索 | sentence-transformers（BGE-M3、bge-reranker-v2-m3）· pymilvus ≥ 3.0 · NumPy フォールバック | 埋込は 2 経路——オフラインのハッシングか BGE-M3。モデルホスト到達不能時は再順位付けがベクトル類似度へ降格 |
 | 文書 | pypdf ≥ 4.0 · reportlab ≥ 4.0 | 契約スキャン、法条 PDF 整形、法廷記録書き出し |
 | インフラ | Docker Compose · Redis 7 · Milvus 2.4.4（etcd + MinIO）· Neo4j 5.20 · Celery worker | 最小構成と完全構成の 2 種 |
-| テスト | pytest 9.2.0 · vitest 2.1.9 · Lighthouse 12.8 · Playwright（Chromium） | バックエンド 269 ケース、フロントエンド 107 ケース、アクセシビリティと性能のゲート |
+| テスト | pytest 9.2.0 · vitest 2.1.9 · Lighthouse 12.8 · Playwright（Chromium） | バックエンド 278 ケース、フロントエンド 107 ケース、アクセシビリティと性能のゲート |
 | 実行環境 | Python ≥ 3.11（実測 3.13.14）· Node 20 以上（実測 22.22.2） | フロントエンドのツールチェーンは Node 22 推奨 |
 
 ## 法域とデータソース
@@ -274,7 +274,7 @@ excluslawyer/
 │   │   └── main.py
 │   ├── data/                # 条文 · Golden Set · グラフスナップショット（一部 git 無視）
 │   ├── scripts/             # fetch_statutes · ingest_cn · build_kg · golden_regression
-│   └── tests/               # 269 ケース収集 — 265 passed · 4 skipped
+│   └── tests/               # 278 ケース収集 — 274 passed · 4 skipped
 ├── frontend/
 │   ├── src/app/             # ルート：/ と /mock-trial
 │   ├── src/components/      # UI コンポーネント
@@ -310,7 +310,7 @@ excluslawyer/
 
 ## ステータスとロードマップ
 
-**v0.1.3 はプレリリースです。** エンジン、模擬法廷、平易な言葉レイヤー、事実パイプライン、データパイプラインは動作し、テスト済みです。インターフェースは简体中文のみです。
+**v0.1.4 はプレリリースです。** エンジン、模擬法廷、平易な言葉レイヤー、事実パイプライン、データパイプラインは動作し、テスト済みです。インターフェースは简体中文のみです。
 
 ### 進行中
 
