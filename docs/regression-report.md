@@ -1,16 +1,41 @@
-# Regression Report — v0.1.0 发布前核验（对外文档与标识动效）
+# Regression Report — 当前基线 v0.1.3（附 v0.1.0 历史归档）
 
 > [English](../README.md) | [简体中文](../README.zh-CN.md) | [日本語](../README.ja.md) | [한국어](../README.ko.md)
 >
 > 生成时间：2026-11-16（任务③） / 2026-11-17（场景化入口 P0） / 2026-11-18（大白话解释层 + **v0.1.0 发布核验** + **品牌更名 EXCLUSLAWYER**） · 环境：Windows 11 / Python 3.13.12 / Node 22.22.2（Next.js 14.2.5）
 > 测试解释器：Python 3.13.12（发行版内置解释器，路径形如 `<home>/.workbuddy/binaries/python/versions/<version>/python.exe`）
 >
-> **历史归档（2026-12-28）**：本文为 v0.1.0 时期的核验记录，**口径以最新 `docs/eval.md` 与本文「当前基线（v0.1.3，2026-12-28）」节为准**。
+> **历史归档（2026-12-28）**：本文第 1 节起为 v0.1.0 时期的核验记录，**口径以 `docs/eval.md` 与本文第 0 节「当前基线（v0.1.3，2026-12-28）」为准**。
 > 文中指标称谓已按最新口径更新（「虚构引用率」＝引用 ID 不在官方法条库的比例），早期数字保留作历史对照。
 
 ---
 
-## 1. 结论速览
+## 0. 当前基线（v0.1.3，2026-12-28）
+
+基线运行时 HEAD：`dead7d7`（`docs: clarify dataset license and add data sources`）；本节所在提交为 v0.1.3 的基线提交。
+
+| 项 | 实测输出 | 判定 |
+| --- | --- | --- |
+| 后端全量（pytest） | **265 passed · 4 skipped · 0 failed**（269 collected，5.81 s） | ✅ |
+| 前端全量（vitest） | **105 passed · 2 skipped**（107 例，11 个测试文件） | ✅ |
+| Golden Set 主集（100 条） | 用例总数 **100（通过 100 / 失败 0）**；引用召回 100.00% · 词面重叠校验未降级率 100.00% · 虚构引用率 0.00% · 时效正确率 100.00% | ✅ 四门槛全过 |
+| 四语 README 一致性（`tools/check_readmes.py`） | 四语各 376–379 行 / 52 表格行 / 14 个 H2 / 8 徽章，**ALL CHECKS PASSED** | ✅ |
+
+**复现命令**
+
+```bash
+cd backend && python -m pytest tests/ -q
+cd frontend && npm test
+python tools/check_readmes.py
+cd backend && EMBEDDER=hash VECTOR_STORE=numpy python scripts/golden_regression.py --report data/golden_report.md
+```
+
+**本基线未复测的项**（沿用第 1 节历史记录，不作为 v0.1.3 结论）：生产构建体积、Lighthouse 各项、INP、tsc --noEmit。
+如需对外引用这些数字，请重新实测后再更新本表。
+
+---
+
+## 1. v0.1.0 历史归档 — 结论速览（2026-11-18）
 
 | 项目 | 结果 | 判定 |
 | --- | --- | --- |
@@ -69,12 +94,12 @@ python -m pytest tests/test_trial_graph.py -q   # 11 passed
 | 行为闸门（refusal/insufficient/grounded） | 100 / 100 | 全通过 |
 | 引用召回 citation_recall | 100 % | ≥ 98 % |
 | 虚构引用率 hallucination_rate（引用 ID 不在官方法条库） | **0 %** | ≤ 3 % |
-| 结论-证据一致性（NLI 非 degraded 比例） | 100 % | ≥ 90 % |
+| 词面重叠校验未降级率 lexical_support（启发式，非语义 NLI） | 100 % | ≥ 90 % |
 | 时效判定准确率 timeliness_accuracy | 100 % | ≥ 99 % |
 
 **庭审集 `data/golden_set_trial.json`（10 例：grounded 4 / insufficient 2 / refusal 1 / limitation 3）**
 
-- 行为闸门全过；citation_recall ≥ 0.98、hallucination ≤ 0.03、timeliness ≥ 0.99；
+- 行为闸门全过；citation_recall ≥ 0.98、虚构引用率（hallucination_rate）≤ 0.03、timeliness ≥ 0.99；
 - limitation 用例支持 `checked: false` 期望（如"去年"相对时间不锁 risk_level，防时间漂移）。
 
 ## 4. 前端回归（vitest 56/56 + 构建）

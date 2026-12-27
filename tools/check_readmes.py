@@ -11,7 +11,8 @@ REQUIRED_SECTIONS = 14
 # numbers that must appear identically in every language.
 # Format: (semantic_key, literal). The key names the statistic so a literal
 # shared by two different metrics (e.g. 0.35 is both the retrieval semantic
-# gate and the NLI threshold) is never silently reused for the wrong metric.
+# gate and the lexical-support threshold) is never silently reused for the
+# wrong metric.
 SHARED_TOKENS = [
     # statute corpus (per-jurisdiction article counts)
     ("corpus-total", "7,147"),
@@ -19,20 +20,23 @@ SHARED_TOKENS = [
     ("corpus-jp", "2,610"),
     ("corpus-kr", "1,856"),
     ("corpus-sg", "289"),
-    # test baselines (backend 224/4, frontend 105/2, collected 228/107)
-    ("pytest-passed", "224"),
+    # test baselines (backend 265/4, frontend 105/2, collected 269/107)
+    ("pytest-passed", "265"),
     ("pytest-skipped", "4 skipped"),
     ("vitest-passed", "105"),
     ("vitest-skipped", "2 skipped"),
-    ("pytest-collected", "228"),
+    ("pytest-collected", "269"),
     ("vitest-collected", "107"),
     ("failed-count", "0 failed"),
     ("golden-behaviour", "100 / 100"),
-    # quality gates
-    ("hallucination-rate", "0 %"),
-    ("hallucination-threshold", "≤ 3 %"),
+    # quality gates. The two names below are historical metric keys: the
+    # "fabricated citation rate" is a citation-ID existence check and the
+    # "lexical support check" is a character/word-overlap heuristic, not
+    # semantic NLI. Keys are kept for report compatibility.
+    ("fabricated-citation-rate", "0 %"),
+    ("fabricated-citation-threshold", "≤ 3 %"),
     ("citation-recall-threshold", "≥ 98 %"),
-    ("nli-threshold", "≥ 90 %"),
+    ("lexical-support-threshold", "≥ 90 %"),
     ("timeliness-threshold", "≥ 99 %"),
     # retrieval admission gates (backend/app/rag/retriever.py)
     ("gate-overlap-0.08", "0.08"),
@@ -54,7 +58,7 @@ SHARED_TOKENS = [
     ("logo-size", "120"),
     ("favicon-sizes", "16 / 24 / 32"),
     # versions
-    ("release", "v0.1.0"),
+    ("release", "v0.1.3"),
     ("python-version", "3.13.14"),
     ("node-version", "22.22.2"),
     ("next-version", "14.2.5"),

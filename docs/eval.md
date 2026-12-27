@@ -118,7 +118,7 @@ LLM 路径的系统词强制 `[CIT-id]` 格式且「只能使用给定清单」�
 
 ```
 cd backend && python -m pytest tests/ -q
-→ 113 passed · 4 skipped（skip = Neo4j Docker 专项，环境未起图库时跳过）
+→ 265 passed · 4 skipped（共 269 例；skip = Neo4j Docker 专项，环境未起图库时跳过）
 ```
 
 | 测试文件 | 覆盖 |
@@ -139,7 +139,7 @@ cd backend && python -m pytest tests/ -q
 
 ```
 cd frontend && npm test
-→ 56 / 56 passed
+→ 105 passed · 2 skipped（共 107 例，11 个测试文件；skip = KG 画布 2D context 渲染）
 ```
 
 | 测试文件 | 覆盖 |
@@ -162,8 +162,8 @@ cd frontend && npm test
 ### 3.4 一键回归清单
 
 ```bash
-cd backend  && python -m pytest tests/ -q          # 113 passed · 4 skipped
-cd frontend && npm test && npm run build           # 56/56 + build clean
+cd backend  && python -m pytest tests/ -q          # 265 passed · 4 skipped
+cd frontend && npm test && npm run build           # 105 passed · 2 skipped + build clean
 ```
 
 ---
