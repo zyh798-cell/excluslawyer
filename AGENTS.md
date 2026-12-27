@@ -4,13 +4,12 @@
 
 ## 提交信息
 
-- 提交信息**一律中文**，遵循 Conventional Commits 前缀：
-  `<type>: <中文祈使句摘要>`。
+- **新提交一律使用英文单行摘要**：`type(scope): short summary`，遵循 Conventional Commits。
 - `type` 取值：`feat` / `fix` / `docs` / `test` / `refactor` / `chore` / `ci`。
-- 示例：`fix: 用户提问不再被抽取为待核实事实`。
-- 正文与发行说明同样使用中文。
-- **指令中给出字面 commit message 时逐字照抄，不得改写或翻译。**
-- **本仓库不存在"英文提交"规则**。历史中文提交不改写；不要以任何全局约定为由把提交信息改成英文。
+- 示例：`fix(eval): correct golden metric aggregation`。
+- 正文非必要不写，仅在动机与影响确实重要时补充（正文同样用英文）。
+- **任务书给出字面 commit message 时逐字照抄，不得改写或翻译。**
+- 历史中文提交不改写；不得 amend 或 force push 已推送历史。
 
 ## 颜色 token 契约
 
