@@ -29,7 +29,7 @@
   <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-224%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 224 passed 4 skipped"></a>
   <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/vitest-105%20passed%20%C2%B7%202%20skipped-5EA9C9?style=flat-square" alt="frontend 105 passed 2 skipped"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-AGPL--3.0-5EA9C9?style=flat-square" alt="code license AGPL-3.0"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/dataset-CC%20BY--NC%204.0-5EA9C9?style=flat-square" alt="dataset license CC BY-NC 4.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/dataset%20annotations-CC%20BY--NC%204.0-5EA9C9?style=flat-square" alt="dataset annotations CC BY-NC 4.0"></a>
   <a href="#quick-start"><img src="https://img.shields.io/badge/BYOK-key%20stays%20in%20your%20browser-5EA9C9?style=flat-square" alt="BYOK key stays in your browser"></a>
 </p>
 
@@ -302,6 +302,7 @@ excluslawyer/
 | [docs/regression-report.md](docs/regression-report.md) | Regression report of the current iteration: test counts, build output, Lighthouse results, manual verification matrix |
 | [docs/known-issues.md](docs/known-issues.md) | Known-issue list: symptom, root cause, impact, remediation plan, status per item |
 | [docs/deployment.md](docs/deployment.md) | Deployment notes: reverse proxy, client IP / trusted proxies, rate-limit scope (single worker), multi-worker Redis |
+| [docs/data-sources.md](docs/data-sources.md) | Official statute sources per jurisdiction: portal URLs, terms of use, record counts, verification date and open questions |
 
 Brand assets live alongside the documents: [docs/banner.svg](docs/banner.svg) (animated banner), [docs/logo.svg](docs/logo.svg) (120 × 120 animated mark), [docs/favicon.svg](docs/favicon.svg) (monochrome silhouette for 16 / 24 / 32 px) and [assets/logo.svg](assets/logo.svg) (static vector master). Each file is self-contained SVG with inline CSS animation and no external dependency; motion is disabled under `prefers-reduced-motion: reduce`.
 
@@ -365,7 +366,10 @@ Issues and pull requests are welcome, especially where they tighten a citation, 
 ## License
 
 - **Code** — [AGPL-3.0](LICENSE). The engine source is licensed under the GNU Affero General Public License v3.
-- **Dataset** — statute texts and knowledge-graph snapshots are released under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The statute wording comes from the official public legal databases (flk.npc.gov.cn, laws.e-gov.go.jp, law.go.kr, sso.agc.gov.sg); the structuring, cleanup and graph construction are original work, reusable non-commercially with attribution.
+- **Dataset annotations** — the cleaning, structuring, annotation and knowledge-graph construction produced by this project are released under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). **The statute texts themselves are not covered by this licence**: they remain subject to the terms of each official source (flk.npc.gov.cn, laws.e-gov.go.jp, law.go.kr, sso.agc.gov.sg), and this project does not re-licence them. Per-jurisdiction terms and verification notes: [docs/data-sources.md](docs/data-sources.md).
+
+**Singapore statute notice (required by the SSO Terms of Use, clause 13).** The Singapore legislation is subject to copyright of the Singapore Government and is used/reproduced for the purposes of the relevant material/platform with the permission of the Attorney-General's Chambers of Singapore.
+Users of the relevant material/platform may check Singapore Statutes Online for the latest version of the Singapore legislation.
 
 ---
 

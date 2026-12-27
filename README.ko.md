@@ -29,7 +29,7 @@
   <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-224%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 224 passed 4 skipped"></a>
   <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/vitest-105%20passed%20%C2%B7%202%20skipped-5EA9C9?style=flat-square" alt="frontend 105 passed 2 skipped"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-AGPL--3.0-5EA9C9?style=flat-square" alt="code license AGPL-3.0"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/dataset-CC%20BY--NC%204.0-5EA9C9?style=flat-square" alt="dataset license CC BY-NC 4.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/dataset%20annotations-CC%20BY--NC%204.0-5EA9C9?style=flat-square" alt="dataset annotations CC BY-NC 4.0"></a>
   <a href="#빠른-시작"><img src="https://img.shields.io/badge/BYOK-key%20stays%20in%20your%20browser-5EA9C9?style=flat-square" alt="BYOK key stays in your browser"></a>
 </p>
 
@@ -302,6 +302,7 @@ excluslawyer/
 | [docs/regression-report.md](docs/regression-report.md) | 이번 반복의 회귀 보고서: 테스트 수, 빌드 산출물, Lighthouse 결과, 수동 확인 매트릭스 |
 | [docs/known-issues.md](docs/known-issues.md) | 알려진 문제 목록: 증상, 원인, 영향, 수정 계획, 항목별 상태 |
 | [docs/deployment.md](docs/deployment.md) | 배포 참고 사항: 리버스 프록시, 클라이언트 IP와 신뢰할 수 있는 프록시, 속도 제한 범위(단일 워커 전용), 다중 워커 시 Redis 필요 |
+| [docs/data-sources.md](docs/data-sources.md) | 관할별 공식 법령 출처: 포털 URL, 이용 약관, 수록 건수, 확인일, 미확인 사항 |
 
 브랜드 자원은 문서와 같은 위치에 있습니다: [docs/banner.svg](docs/banner.svg)(애니메이션 배너), [docs/logo.svg](docs/logo.svg)(120 × 120 애니메이션 마크), [docs/favicon.svg](docs/favicon.svg)(16 / 24 / 32 px 모노크롬 실루엣), [assets/logo.svg](assets/logo.svg)(정적 벡터 원본). 각 파일은 자체 완결형 SVG이며 움직임은 인라인 CSS로 구현되어 외부 의존성이 없습니다. `prefers-reduced-motion: reduce` 환경에서는 애니메이션이 멈춥니다.
 
@@ -365,7 +366,13 @@ Issue와 Pull Request를 환영합니다. 특히 인용을 더 단단히 하거�
 ## 라이선스
 
 - **코드** — [AGPL-3.0](LICENSE). 엔진 소스는 GNU Affero General Public License v3으로 라이선스됩니다.
-- **데이터셋** — 조문 본문과 지식 그래프 스냅샷은 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)으로 공개합니다. 조문 문구는 공식 공개 법률 데이터베이스(flk.npc.gov.cn, laws.e-gov.go.jp, law.go.kr, sso.agc.gov.sg)에서 왔고, 구조화·정제와 그래프 구축은 창작물이며 출처를 밝히면 비상업적으로 재사용할 수 있습니다.
+- **데이터셋(주석 레이어)** — 본 프로젝트가 만든 정제·구조화·주석·지식 그래프 구축은 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)으로 공개합니다. **조문 본문 자체에는 이 라이선스가 적용되지 않습니다**: 각 공식 출처의 이용 조건(flk.npc.gov.cn, laws.e-gov.go.jp, law.go.kr, sso.agc.gov.sg)을 따르며, 본 프로젝트는 조문 본문을 재라이선스하지 않습니다. 관할별 조건과 확인 기록은 [docs/data-sources.md](docs/data-sources.md)를 참조하십시오.
+
+**싱가포르 법령에 대한 고지 (SSO 이용 약관 제13조 요구사항, 아래는 영어 원문)**
+The Singapore legislation is subject to copyright of the Singapore Government and is used/reproduced for the purposes of the relevant material/platform with the permission of the Attorney-General's Chambers of Singapore.
+Users of the relevant material/platform may check Singapore Statutes Online for the latest version of the Singapore legislation.
+
+> 한국어 요약: 싱가포르 법령의 저작권은 싱가포르 정부에 귀속됩니다. 본 저장소는 싱가포르 검찰총장실(AGC)의 허가를 받아 본 프로젝트의 목적으로 해당 법령을 사용·복제합니다. 이용자는 Singapore Statutes Online에서 법령의 최신판을 확인할 수 있습니다.
 
 ---
 

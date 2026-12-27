@@ -29,7 +29,7 @@
   <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-224%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 224 passed 4 skipped"></a>
   <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/vitest-105%20passed%20%C2%B7%202%20skipped-5EA9C9?style=flat-square" alt="frontend 105 passed 2 skipped"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-AGPL--3.0-5EA9C9?style=flat-square" alt="code license AGPL-3.0"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/dataset-CC%20BY--NC%204.0-5EA9C9?style=flat-square" alt="dataset license CC BY-NC 4.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/dataset%20annotations-CC%20BY--NC%204.0-5EA9C9?style=flat-square" alt="dataset annotations CC BY-NC 4.0"></a>
   <a href="#クイックスタート"><img src="https://img.shields.io/badge/BYOK-key%20stays%20in%20your%20browser-5EA9C9?style=flat-square" alt="BYOK key stays in your browser"></a>
 </p>
 
@@ -302,6 +302,7 @@ excluslawyer/
 | [docs/regression-report.md](docs/regression-report.md) | 本反復の回帰報告：テスト数、ビルド出力、Lighthouse 結果、手動検証マトリクス |
 | [docs/known-issues.md](docs/known-issues.md) | 既知問題リスト：現象、根本原因、影響範囲、修正計画、各項の状態 |
 | [docs/deployment.md](docs/deployment.md) | デプロイ時の注意：リバースプロキシ、クライアント IP と信頼できるプロキシ、レート制限の範囲（単一ワーカーのみ）、マルチワーカーでは Redis が必要 |
+| [docs/data-sources.md](docs/data-sources.md) | 法域ごとの公式法令ソース：ポータルの URL、利用規約、収録件数、確認日、未確認の論点 |
 
 ブランド素材はドキュメントと同じ場所にあります。[docs/banner.svg](docs/banner.svg)（アニメーションするバナー）、[docs/logo.svg](docs/logo.svg)（120 × 120 のアニメーション表示）、[docs/favicon.svg](docs/favicon.svg)（16 / 24 / 32 px 用のモノクロシルエット）、[assets/logo.svg](assets/logo.svg)（静的ベクター原版）。いずれも自己完結型の SVG でインライン CSS アニメーションを含み、外部依存はありません。`prefers-reduced-motion: reduce` の下では動作を止めます。
 
@@ -365,7 +366,13 @@ Issue と Pull Request を歓迎します。とくに引用を締める、失わ
 ## ライセンス
 
 - **コード** — [AGPL-3.0](LICENSE)。エンジンのソースは GNU Affero General Public License v3 でライセンスされています。
-- **データセット** — 条文テキストとナレッジグラフのスナップショットは [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) で公開します。条文の文言は公式の公開法律データベース（flk.npc.gov.cn、laws.e-gov.go.jp、law.go.kr、sso.agc.gov.sg）由来です。構造化、整形、グラフ構築は独自の著作であり、表示を条件に非商用に再利用できます。
+- **データセット（注釈レイヤー）** — 本プロジェクトが作成した整形・構造化・注釈・ナレッジグラフ構築は [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) で公開します。**条文本文自体にはこのライセンスは適用されません**：各公式ソースの利用条件（flk.npc.gov.cn、laws.e-gov.go.jp、law.go.kr、sso.agc.gov.sg）に従い、本プロジェクトは条文本文を再ライセンスしません。法域ごとの条件と核查記録は [docs/data-sources.md](docs/data-sources.md) を参照してください。
+
+**シンガポール法令の注記（SSO 利用規約第 13 条の要求、以下英語原文）**
+The Singapore legislation is subject to copyright of the Singapore Government and is used/reproduced for the purposes of the relevant material/platform with the permission of the Attorney-General's Chambers of Singapore.
+Users of the relevant material/platform may check Singapore Statutes Online for the latest version of the Singapore legislation.
+
+> 日本語要約：シンガポール法令の著作権はシンガポール政府に帰属します。本リポジトリは、シンガポール総検察長室（AGC）の許可を得て、本プロジェクトの目的でこれらの法令を使用・複製しています。利用者は Singapore Statutes Online で法令の最新版を確認できます。
 
 ---
 

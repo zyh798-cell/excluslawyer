@@ -77,6 +77,7 @@ DOC_LINKS = [
     "docs/architecture.md", "docs/scenario-entry.md", "docs/plain-explain.md",
     "docs/mock-court.md", "docs/mock-trial.md", "docs/eval.md",
     "docs/regression-report.md", "docs/known-issues.md", "docs/deployment.md",
+    "docs/data-sources.md",
     "docs/banner.svg", "docs/logo.svg", "docs/favicon.svg", "assets/logo.svg",
     "LICENSE",
 ]

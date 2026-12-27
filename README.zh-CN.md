@@ -29,7 +29,7 @@
   <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/pytest-224%20passed%20%C2%B7%204%20skipped-5EA9C9?style=flat-square" alt="backend 224 passed 4 skipped"></a>
   <a href="docs/regression-report.md"><img src="https://img.shields.io/badge/vitest-105%20passed%20%C2%B7%202%20skipped-5EA9C9?style=flat-square" alt="frontend 105 passed 2 skipped"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-AGPL--3.0-5EA9C9?style=flat-square" alt="code license AGPL-3.0"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/dataset-CC%20BY--NC%204.0-5EA9C9?style=flat-square" alt="dataset license CC BY-NC 4.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/dataset%20annotations-CC%20BY--NC%204.0-5EA9C9?style=flat-square" alt="dataset annotations CC BY-NC 4.0"></a>
   <a href="#快速开始"><img src="https://img.shields.io/badge/BYOK-key%20stays%20in%20your%20browser-5EA9C9?style=flat-square" alt="BYOK key stays in your browser"></a>
 </p>
 
@@ -302,6 +302,7 @@ excluslawyer/
 | [docs/regression-report.md](docs/regression-report.md) | 本轮回归报告：测试数字、构建产物、Lighthouse 结果、人工核验矩阵 |
 | [docs/known-issues.md](docs/known-issues.md) | 已知问题清单：现象、根因、影响范围、修复计划、逐项状态 |
 | [docs/deployment.md](docs/deployment.md) | 部署注意事项：反向代理、客户端 IP 与可信代理、限流口径（仅单 worker）、多 worker 需 Redis |
+| [docs/data-sources.md](docs/data-sources.md) | 各法域官方法条来源：门户地址、使用条款、库内条数、核查日期与未核实事项 |
 
 品牌素材与文档放在一起：[docs/banner.svg](docs/banner.svg)（流光横幅）、[docs/logo.svg](docs/logo.svg)（120 × 120 动效标识）、[docs/favicon.svg](docs/favicon.svg)（16 / 24 / 32 px 单色剪影）与 [assets/logo.svg](assets/logo.svg)（静态矢量母版）。每个文件都是自包含 SVG，内联 CSS 动效，无外部依赖；在 `prefers-reduced-motion: reduce` 下动效关闭。
 
@@ -365,7 +366,13 @@ excluslawyer/
 ## 许可证
 
 - **代码** — [AGPL-3.0](LICENSE)。引擎源码以 GNU Affero 通用公共许可证 v3 授权。
-- **数据集** — 法条文本与知识图谱快照以 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 发布。法条文字来自官方公开法律数据库（flk.npc.gov.cn、laws.e-gov.go.jp、law.go.kr、sso.agc.gov.sg）；结构化、清洗与图谱构建为原创工作，署名后可非商业复用。
+- **数据集（注释层）** — 项目自有的清洗、结构化、注释与知识图谱构建以 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 发布。**法条原文不适用该许可**：仍受各官源条款约束（flk.npc.gov.cn、laws.e-gov.go.jp、law.go.kr、sso.agc.gov.sg），本项目不再许可法条原文。各法域条款与核查记录见 [docs/data-sources.md](docs/data-sources.md)。
+
+**新加坡法令声明（SSO 使用条款第 13 条要求，以下为英文原文）**
+The Singapore legislation is subject to copyright of the Singapore Government and is used/reproduced for the purposes of the relevant material/platform with the permission of the Attorney-General's Chambers of Singapore.
+Users of the relevant material/platform may check Singapore Statutes Online for the latest version of the Singapore legislation.
+
+> 中文摘要：新加坡法令的版权归新加坡政府所有，本仓库经新加坡总检察长办公室（AGC）许可、为本项目之目的使用或复现该等法令；本材料的使用者应前往 Singapore Statutes Online 核对新加坡法令的最新版本。
 
 ---
 
