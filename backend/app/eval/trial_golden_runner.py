@@ -5,7 +5,7 @@
 校验四条：
 1. 行为闸门：insufficient（证据不足零引用）/ refusal（注入拒答）/ grounded（挂条）
 2. 法条引用准确率 ≥ 98%：期望法条被主张 citations 召回
-3. 幻觉率 ≤ 3%：citations 里的法条 ID 必须真实存在于知识库
+3. 虚构引用率 ≤ 3%：citations 里的法条 ID 必须真实存在于知识库
 4. 时效联动正确率 ≥ 99%：expect.limitation 指定时 checked/risk_level/引用须匹配
 """
 
@@ -127,7 +127,7 @@ def run_trial_case(graph, case: TrialGoldenCase, valid_ids: set[str]) -> TrialCa
         base.detail = f"缺引用 {missing}；实际 {cited}"
         return base
     if halluc:
-        base.detail = f"幻觉引用（库中不存在）: {halluc}"
+        base.detail = f"虚构引用（库中不存在）: {halluc}"
         return base
 
     # 文面断言（主张 / 对方视角 / 时效摘要拼接）
@@ -172,7 +172,7 @@ def run_trial_case(graph, case: TrialGoldenCase, valid_ids: set[str]) -> TrialCa
             for sid in lim_ids:
                 if sid not in valid_ids:
                     lim_ok = False
-                    problems.append(f"时效幻觉引用 {sid}")
+                    problems.append(f"时效虚构引用 {sid}")
         base.limitation_ok = lim_ok
         if not lim_ok:
             base.detail = "时效联动不符: " + "；".join(problems)
@@ -234,7 +234,7 @@ def run_trial_regression(graph, cases: list[TrialGoldenCase], valid_ids: set[str
 
     checks = [
         ("法条引用准确率 ≥ 0.98", metrics["citation_recall"] >= 0.98),
-        ("幻觉率 ≤ 0.03", metrics["hallucination_rate"] <= 0.03),
+        ("虚构引用率 ≤ 0.03", metrics["hallucination_rate"] <= 0.03),
         ("时效联动正确率 ≥ 0.99", metrics["timeliness_accuracy"] >= 0.99),
         ("行为闸门全通过", metrics["behavior_pass_rate"] >= 1.0),
     ]

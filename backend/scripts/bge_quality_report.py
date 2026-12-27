@@ -83,8 +83,8 @@ def main() -> int:
         "| 指标 | hash 兜底 | bge_m3 实模型 |",
         "| --- | --- | --- |",
         f"| 法条引用准确率 | {h['citation_recall']:.2%} | {b['citation_recall']:.2%} |",
-        f"| 结论-依据一致性 | {h['consistency']:.2%} | {b['consistency']:.2%} |",
-        f"| 幻觉率 | {h['hallucination_rate']:.2%} | {b['hallucination_rate']:.2%} |",
+        f"| 词面重叠校验未降级率（启发式） | {h['consistency']:.2%} | {b['consistency']:.2%} |",
+        f"| 虚构引用率（引用 ID 不在库） | {h['hallucination_rate']:.2%} | {b['hallucination_rate']:.2%} |",
         f"| 时效正确率 | {h['timeliness_accuracy']:.2%} | {b['timeliness_accuracy']:.2%} |",
     ]
     sections = sections[:2] + summary + [""] + sections[2:]
